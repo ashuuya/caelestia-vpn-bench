@@ -36,6 +36,7 @@ caelestia-vpn-bench-2ctl list
 caelestia-vpn-bench-2ctl run [--only id,id] [--vpn-only] [--preset balanced|latency|throughput] \
     [--direct-mode yandex_ru|eu_unified] [--fast] [--apply-best] [--mode selective|full] [--json]
 caelestia-vpn-bench-2ctl switch-best [--preset ...] [--mode selective|full]
+caelestia-vpn-bench-2ctl switch --target <id> [--mode selective|full]
 caelestia-vpn-bench-2ctl clear
 caelestia-vpn-bench-2ctl version
 ```

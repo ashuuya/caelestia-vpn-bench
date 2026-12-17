@@ -334,6 +334,42 @@ private:
                   QJsonObject{{"summary", summary},
                               {"best", best},
                               {"applied", true}});
+        } else if (method == "switchTarget") {
+            if (m_engine.isBusy()) {
+                fail(sock, id, QStringLiteral("Идёт замер — переключение невозможно."));
+                return;
+            }
+            const QString targetId = p.value("target_id").toString();
+            const auto targets = discoverTargets();
+            bool found = false;
+            for (const auto &t : targets) {
+                if (t.id == targetId) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                fail(sock, id, QStringLiteral("Канал не найден: %1").arg(targetId));
+                return;
+            }
+            QString mode = p.value("mode").toString();
+            if (mode.isEmpty())
+                mode = Settings::load().targetMode;
+            if (mode != QStringLiteral("selective") && mode != QStringLiteral("full")) {
+                fail(sock, id, QStringLiteral("Недопустимый режим: %1").arg(mode));
+                return;
+            }
+            try {
+                applyTarget(targetId, targets, mode);
+            } catch (const std::exception &e) {
+                fail(sock, id, QString::fromUtf8(e.what()));
+                return;
+            }
+            const Snapshot snap = captureSnapshot();
+            reply(sock, id,
+                  QJsonObject{{"summary", snap.humanSummary(targets)},
+                              {"target_id", targetId},
+                              {"applied", true}});
         } else if (method == "getSettings") {
             reply(sock, id, Settings::load().toJson());
         } else if (method == "setSettings") {

@@ -59,6 +59,7 @@ Singleton {
 
     // Live run
     property bool running: false
+    property bool switching: false
     property bool runCancelled: false
     property string runError: ""
     property string progressText: ""
@@ -130,7 +131,7 @@ Singleton {
     Timer {
         interval: 12000
         repeat: true
-        running: Backend.connected && !root.running
+        running: Backend.connected && !root.running && !root.switching
         onTriggered: root.loadStatus(false)
     }
 
@@ -218,7 +219,7 @@ Singleton {
         };
     }
 
-    function loadStatus(initial) {
+    function loadStatus(initial, notifyRefresh) {
         Backend.request("status", {}, function(r, err) {
             if (!r) {
                 if (initial)
@@ -267,11 +268,15 @@ Singleton {
                 root.h2hB = validIds.find(id => id !== root.h2hA) || "";
             if (!root.profileId && validIds.length > 0)
                 root.profileId = validIds[0];
+            if (notifyRefresh) {
+                const vpnCount = root.targets.filter(t => !t.isDirect).length;
+                root.showToast(I18n.t("Обновлено") + " · " + I18n.t("Уникальных VPN") + ": " + vpnCount, false);
+            }
         });
     }
 
     function updateSetting(key, value) {
-        if (root.running && key !== "lang") {
+        if ((root.running || root.switching) && key !== "lang") {
             root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
             return;
         }
@@ -293,8 +298,28 @@ Singleton {
         });
     }
 
+    function refreshEnvironment() {
+        if (root.running || root.switching) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        root.loadStatus(false, true);
+    }
+
+    function selectChannelGroup(mode) {
+        if (root.running || root.switching) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        const ids = mode === "all" ? root.targets.map(t => t.id)
+                  : mode === "vpn" ? root.targets.filter(t => !t.isDirect).map(t => t.id)
+                  : [];
+        root.selectedIds = ids;
+        root.updateSetting("disabled_targets", root.targets.map(t => t.id).filter(id => ids.indexOf(id) < 0));
+    }
+
     function toggleChannel(id) {
-        if (root.running) {
+        if (root.running || root.switching) {
             root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
             return;
         }
@@ -309,6 +334,10 @@ Singleton {
     }
 
     function setAllChannels(selected) {
+        if (root.running || root.switching) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
         root.selectedIds = selected ? root.targets.map(t => t.id) : [];
         root.updateSetting("disabled_targets", selected ? [] : root.targets.map(t => t.id));
     }
@@ -432,7 +461,7 @@ Singleton {
     }
 
     function startRun(ids) {
-        if (root.running)
+        if (root.running || root.switching)
             return;
         if (!ids || ids.length === 0) {
             root.showToast(I18n.t("Выберите хотя бы один канал"), true);
@@ -492,14 +521,16 @@ Singleton {
     }
 
     function switchBest() {
-        if (root.running) {
+        if (root.running || root.switching) {
             root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
             return;
         }
+        root.switching = true;
         Backend.request("switchBest", {
             preset: root.settings.score_preset,
             mode: root.settings.target_mode
         }, function(r, err) {
+            root.switching = false;
             if (!r) {
                 root.showToast(err || I18n.t("Нечего применять"), true);
                 return;
@@ -510,8 +541,40 @@ Singleton {
         });
     }
 
+    function switchTarget(id) {
+        if (root.running || root.switching) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        const tgt = root.targetById(id);
+        if (!tgt) {
+            root.showToast(I18n.t("Канал не найден") + ": " + id, true);
+            return;
+        }
+        root.switching = true;
+        root.runError = "";
+        root.progressText = I18n.t("Переключение сети на") + " «" + tgt.name + "»…";
+        Backend.request("switchTarget", {
+            target_id: id,
+            mode: root.settings.target_mode
+        }, function(r, err) {
+            root.switching = false;
+            root.progressText = "";
+            if (!r) {
+                const msg = String(err || "");
+                root.runError = msg;
+                root.showToast(I18n.t("Ошибка переключения") + ": " + msg, true);
+                root.loadStatus(false);
+                return;
+            }
+            root.activeSummary = String(r.summary ?? root.activeSummary);
+            root.showToast(I18n.t("Активно") + ": " + root.activeSummary, false);
+            root.loadStatus(false);
+        });
+    }
+
     function clearReport() {
-        if (root.running) {
+        if (root.running || root.switching) {
             root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
             return;
         }

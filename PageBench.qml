@@ -309,7 +309,7 @@ PageScroll {
         }
 
         ColumnLayout {
-            visible: (root.displayResults || []).length === 0 && !App.running
+            visible: (root.displayResults || []).length === 0 && !App.running && (App.targets || []).length === 0
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spacing.large
             Layout.bottomMargin: Tokens.spacing.large
@@ -350,9 +350,9 @@ PageScroll {
         }
 
         ResultsTable {
-            visible: (root.displayResults || []).length > 0
+            visible: (root.displayResults || []).length > 0 || (App.targets || []).length > 0
             results: root.displayResults || []
-            busy: App.running
+            busy: App.running || App.switching
         }
     }
 

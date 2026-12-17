@@ -335,6 +335,26 @@ int cmdSwitchBest(const QString &preset, const QString &mode)
     return 0;
 }
 
+int cmdSwitchTarget(const QString &targetId, const QString &mode)
+{
+    if (targetId.isEmpty()) {
+        std::cerr << "Укажите канал: --target <id>" << std::endl;
+        return 2;
+    }
+    Client c;
+    if (!c.connectDaemon())
+        return 1;
+    QJsonObject p{{"target_id", targetId}};
+    if (!mode.isEmpty())
+        p["mode"] = mode;
+    const QJsonValue res = c.call("switchTarget", p);
+    if (res.isUndefined())
+        return 1;
+    const QJsonObject o = res.toObject();
+    std::printf("Переключено: %s\n", o.value("summary").toString().toUtf8().constData());
+    return 0;
+}
+
 int cmdClear()
 {
     Client c;
@@ -354,6 +374,7 @@ void usage()
                  "      [--direct-mode yandex_ru|eu_unified] [--fast] [--apply-best]\n"
                  "      [--mode selective|full] [--json]\n"
                  "  switch-best [--preset ...] [--mode selective|full]\n"
+                 "  switch --target <id> [--mode selective|full]\n"
                  "  clear\n  version\n";
 }
 
@@ -443,6 +464,15 @@ int main(int argc, char **argv)
             return 2;
         }
         return cmdSwitchBest(preset, mode);
+    }
+    if (cmd == "switch") {
+        const QString targetId = valueAfter("--target");
+        const QString mode = valueAfter("--mode");
+        if (!mode.isEmpty() && mode != "selective" && mode != "full") {
+            std::cerr << "Недопустимый режим: " << mode.toStdString() << std::endl;
+            return 2;
+        }
+        return cmdSwitchTarget(targetId, mode);
     }
     std::cerr << "Неизвестная команда: " << cmd.toStdString() << std::endl;
     usage();

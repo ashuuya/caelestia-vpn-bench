@@ -69,6 +69,7 @@ Snapshot captureSnapshot();
 QJsonObject scoreResults(const QJsonArray &results, const QString &preset);
 void applyBest(const QJsonObject &best, const QList<Target> &targets,
                const QString &mode);
+void applyTarget(const QString &targetId, const QList<Target> &targets, const QString &mode);
 
 class Engine : public QObject {
     Q_OBJECT

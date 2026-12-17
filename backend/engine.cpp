@@ -2659,6 +2659,30 @@ QJsonObject scoreResults(const QJsonArray &results, const QString &preset)
     return res;
 }
 
+void applyTarget(const QString &targetId, const QList<Target> &targets, const QString &mode)
+{
+    const Target *tgt = nullptr;
+    for (const auto &t : targets) {
+        if (t.id == targetId) {
+            tgt = &t;
+            break;
+        }
+    }
+    if (!tgt)
+        throw VpnBenchError(QStringLiteral("Канал не найден: %1").arg(targetId));
+    const Snapshot snap = captureSnapshotImpl();
+    TunnelController ctrl(targets, snap);
+    if (tgt->isDirect) {
+        ctrl.switchToDirect();
+        syncShellJsonSelection(std::nullopt);
+        return;
+    }
+    const QString targetMode = mode == QStringLiteral("full") ? QStringLiteral("full")
+                                                              : QStringLiteral("selective");
+    ctrl.switchToVpn(targetId, targetMode, 75);
+    syncShellJsonSelection(targetId, targetMode);
+}
+
 void applyBest(const QJsonObject &best, const QList<Target> &targets, const QString &mode)
 {
     if (best.value(QStringLiteral("is_direct")).toBool(false))
