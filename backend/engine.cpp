@@ -160,7 +160,7 @@ QString configDirImpl()
     QString base = qEnvironmentVariable("XDG_CONFIG_HOME");
     if (base.isEmpty())
         base = QDir::homePath() + QStringLiteral("/.config");
-    const QString d = base + QStringLiteral("/caelestia-vpn-bench");
+    const QString d = base + QStringLiteral("/caelestia-vpn-bench-2");
     QDir().mkpath(d);
     ::chmod(QFile::encodeName(d).constData(), 0700);
     return d;
@@ -171,7 +171,7 @@ QString stateDirImpl()
     QString base = qEnvironmentVariable("XDG_STATE_HOME");
     if (base.isEmpty())
         base = QDir::homePath() + QStringLiteral("/.local/state");
-    const QString d = base + QStringLiteral("/caelestia-vpn-bench");
+    const QString d = base + QStringLiteral("/caelestia-vpn-bench-2");
     QDir().mkpath(d);
     ::chmod(QFile::encodeName(d).constData(), 0700);
     return d;
@@ -181,8 +181,8 @@ QString runtimeDirImpl()
 {
     QString base = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (base.isEmpty() || !QFileInfo(base).isDir())
-        base = QStringLiteral("/tmp/caelestia-vpn-bench-%1").arg(static_cast<qint64>(::getuid()));
-    const QString d = base + QStringLiteral("/caelestia-vpn-bench");
+        base = QStringLiteral("/tmp/caelestia-vpn-bench-2-%1").arg(static_cast<qint64>(::getuid()));
+    const QString d = base + QStringLiteral("/caelestia-vpn-bench-2");
     QDir().mkpath(d);
     ::chmod(QFile::encodeName(d).constData(), 0700);
     return d;

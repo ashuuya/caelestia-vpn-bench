@@ -76,7 +76,7 @@ Item {
         onTriggered: {
             if (root.hudPath === "")
                 return;
-            const line = `caelestia-vpn-bench gauge fps_cap=${root.fpsCap} active=${root.active} frames=${root._hudFrames}`;
+            const line = `caelestia-vpn-bench-2 gauge fps_cap=${root.fpsCap} active=${root.active} frames=${root._hudFrames}`;
             root._hudFrames = 0;
             Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" >> \"$2\"", "hud", line, root.hudPath]);
         }

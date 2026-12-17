@@ -29,8 +29,8 @@ QString runtimeDir()
 {
     QString base = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (base.isEmpty() || !QFileInfo(base).isDir())
-        base = QStringLiteral("/tmp/caelestia-vpn-bench-%1").arg(static_cast<qint64>(::getuid()));
-    const QString d = base + QStringLiteral("/caelestia-vpn-bench");
+        base = QStringLiteral("/tmp/caelestia-vpn-bench-2-%1").arg(static_cast<qint64>(::getuid()));
+    const QString d = base + QStringLiteral("/caelestia-vpn-bench-2");
     QDir().mkpath(d);
     return d;
 }
@@ -72,11 +72,11 @@ public:
             return true;
 
         QString daemon = QCoreApplication::applicationDirPath()
-            + QStringLiteral("/caelestia-vpn-benchd");
+            + QStringLiteral("/caelestia-vpn-bench-2d");
         if (!QFileInfo::exists(daemon))
-            daemon = QStandardPaths::findExecutable(QStringLiteral("caelestia-vpn-benchd"));
+            daemon = QStandardPaths::findExecutable(QStringLiteral("caelestia-vpn-bench-2d"));
         if (daemon.isEmpty()) {
-            std::cerr << "Не найден демон caelestia-vpn-benchd." << std::endl;
+            std::cerr << "Не найден демон caelestia-vpn-bench-2d." << std::endl;
             return false;
         }
         QProcess::startDetached(daemon, {});
@@ -85,7 +85,7 @@ public:
             if (tryConnect())
                 return true;
         }
-        std::cerr << "Не удалось подключиться к демону caelestia-vpn-benchd." << std::endl;
+        std::cerr << "Не удалось подключиться к демону caelestia-vpn-bench-2d." << std::endl;
         return false;
     }
 
@@ -343,7 +343,7 @@ int cmdClear()
 
 void usage()
 {
-    std::cout << "Использование: caelestia-vpn-benchctl <команда> [параметры]\n"
+    std::cout << "Использование: caelestia-vpn-bench-2ctl <команда> [параметры]\n"
                  "  status [--json]\n  list\n"
                  "  run [--only id,id] [--vpn-only] [--preset balanced|latency|throughput]\n"
                  "      [--direct-mode yandex_ru|eu_unified] [--fast] [--apply-best]\n"
@@ -357,7 +357,7 @@ void usage()
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("caelestia-vpn-benchctl"));
+    app.setApplicationName(QStringLiteral("caelestia-vpn-bench-2ctl"));
     const QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) {
         usage();
@@ -369,7 +369,7 @@ int main(int argc, char **argv)
         return (i >= 0 && i + 1 < args.size()) ? args.at(i + 1) : QString();
     };
     if (cmd == "--version" || cmd == "version") {
-        std::cout << "caelestia-vpn-benchctl " << kVersion << std::endl;
+        std::cout << "caelestia-vpn-bench-2ctl " << kVersion << std::endl;
         return 0;
     }
     if (cmd == "--help" || cmd == "-h" || cmd == "help") {

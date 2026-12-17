@@ -85,7 +85,7 @@ public:
         QLocalServer::removeServer(sock);
         m_server->setSocketOptions(QLocalServer::UserAccessOption);
         if (!m_server->listen(sock)) {
-            qCritical("caelestia-vpn-benchd: cannot listen on socket");
+            qCritical("caelestia-vpn-bench-2d: cannot listen on socket");
             return false;
         }
         connect(m_server, &QLocalServer::newConnection, this, &Daemon::onNewConnection);
@@ -534,7 +534,7 @@ private:
 
     void onFailed(const QString &error)
     {
-        qWarning("caelestia-vpn-benchd: %s", qPrintable(error));
+        qWarning("caelestia-vpn-bench-2d: %s", qPrintable(error));
         broadcast(QJsonObject{{"event", "failed"}, {"data", QJsonObject{{"error", error}}}});
         if (m_signalQuit)
             QCoreApplication::quit();
@@ -554,7 +554,7 @@ private:
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("caelestia-vpn-benchd"));
+    app.setApplicationName(QStringLiteral("caelestia-vpn-bench-2d"));
     app.setApplicationVersion(QString::fromLatin1(kVersion));
 
     QDir().mkpath(runtimeDir());

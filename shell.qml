@@ -51,7 +51,7 @@ ShellRoot {
     }
 
     IpcHandler {
-        target: "caelestia-vpn-bench"
+        target: "caelestia-vpn-bench-2"
 
         function show(): void {
             if (!root._quitting && windowLoader.item)

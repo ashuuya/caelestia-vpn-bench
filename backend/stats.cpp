@@ -124,7 +124,7 @@ QString defaultDbPath()
     QString base = qEnvironmentVariable("XDG_STATE_HOME");
     if (base.isEmpty())
         base = QDir::homePath() + QStringLiteral("/.local/state");
-    return QDir(base).filePath(QStringLiteral("caelestia-vpn-bench/stats.db"));
+    return QDir(base).filePath(QStringLiteral("caelestia-vpn-bench-2/stats.db"));
 }
 
 struct DbGuard {
@@ -136,7 +136,7 @@ struct DbGuard {
     {
         static QAtomicInteger<quint64> counter;
         const quint64 id = counter.fetchAndAddRelaxed(1) + 1;
-        name = QStringLiteral("caelestia-vpn-bench-stats-%1").arg(id);
+        name = QStringLiteral("caelestia-vpn-bench-2-stats-%1").arg(id);
 
         if (!path.isEmpty() && path != QStringLiteral(":memory:")
             && !path.startsWith(QStringLiteral("file:"))) {

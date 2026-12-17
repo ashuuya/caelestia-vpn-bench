@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// JSON-lines client for caelestia-vpn-benchd. Starts the daemon on demand.
+// JSON-lines client for caelestia-vpn-bench-2d. Starts the daemon on demand.
 
 pragma Singleton
 
@@ -11,8 +11,8 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string daemonCommand: Quickshell.env("CAELESTIA_VPN_BENCH_DAEMON") || "caelestia-vpn-benchd"
-    readonly property string socketPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/" + Quickshell.env("UID")}/caelestia-vpn-bench/daemon.sock`
+    readonly property string daemonCommand: Quickshell.env("CAELESTIA_VPN_BENCH_DAEMON") || "caelestia-vpn-bench-2d"
+    readonly property string socketPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/" + Quickshell.env("UID")}/caelestia-vpn-bench-2/daemon.sock`
 
     property bool connected: false
     property string lastError: ""

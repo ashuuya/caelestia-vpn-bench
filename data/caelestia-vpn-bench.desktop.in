@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Caelestia VPN Bench
+Name=Caelestia VPN Bench (Qt)
 GenericName=VPN Benchmark
 Comment=Benchmark VPN tunnels and the direct connection on Caelestia
-Exec=@CMAKE_INSTALL_FULL_BINDIR@/caelestia-vpn-bench
-Icon=caelestia-vpn-bench
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/caelestia-vpn-bench-2
+Icon=caelestia-vpn-bench-2
 Terminal=false
 Categories=Utility;
 StartupWMClass=org.quickshell

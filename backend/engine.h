@@ -12,8 +12,12 @@
 
 namespace Bench {
 
+#ifndef PROJECT_VERSION
+#error "PROJECT_VERSION must be defined by the build"
+#endif
+
 inline constexpr const char *kDirectId = "direct";
-inline constexpr const char *kVersion = "0.1.0";
+inline constexpr const char *kVersion = PROJECT_VERSION;
 
 struct Target {
     QString id;
