@@ -18,8 +18,30 @@ Item {
     readonly property string label: root.current ? root.current.text : root.placeholder
     signal selected(string value)
 
-    implicitWidth: buttons.implicitWidth
-    implicitHeight: expandBtn.implicitHeight
+    // Long option labels wrap inside a bounded width instead of being elided.
+    readonly property real expandSize: expandIcon.implicitHeight + Tokens.padding.small * 2
+    readonly property real maxLabelWidth: Tokens.font.label.medium.pointSize * 20
+
+    Text {
+        id: naturalProbe
+        visible: false
+        text: root.label
+        font: Tokens.font.label.medium
+    }
+
+    Text {
+        id: wrapProbe
+        visible: false
+        width: Math.max(Tokens.font.label.medium.pointSize, root.width - root.expandSize - buttons.spacing - Tokens.padding.medium * 2)
+        text: root.label
+        font: Tokens.font.label.medium
+        wrapMode: Text.Wrap
+    }
+
+    implicitWidth: Math.max(Tokens.font.label.medium.pointSize * 8,
+        Math.min(naturalProbe.implicitWidth + Tokens.padding.medium * 2 + root.expandSize + Tokens.spacing.extraSmall / 2,
+                 root.maxLabelWidth + Tokens.padding.medium * 2 + root.expandSize + Tokens.spacing.extraSmall / 2))
+    implicitHeight: Math.max(root.expandSize, wrapProbe.implicitHeight + Tokens.padding.small * 2)
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: root.visible && root.enabled
 
@@ -33,7 +55,7 @@ Item {
         }
     }
 
-    Row {
+    RowLayout {
         id: buttons
 
         anchors.fill: parent
@@ -42,9 +64,10 @@ Item {
         Rectangle {
             id: leftButton
 
-            implicitWidth: Math.max(0, textRow.implicitWidth + Tokens.padding.medium * 2)
-            implicitHeight: expandBtn.implicitHeight
-            height: buttons.height
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: Tokens.padding.medium * 2 + Tokens.font.label.medium.pointSize * 4
+            implicitWidth: Math.max(0, naturalProbe.implicitWidth + Tokens.padding.medium * 2)
             radius: implicitHeight / 2
             topRightRadius: Tokens.rounding.medium / 2
             bottomRightRadius: Tokens.rounding.medium / 2
@@ -65,22 +88,16 @@ Item {
                 }
             }
 
-            RowLayout {
-                id: textRow
+            Text {
+                id: labelText
 
                 anchors.centerIn: parent
-                anchors.horizontalCenterOffset: Math.floor(Tokens.padding.small / 4)
-                spacing: Tokens.spacing.small
-
-                Text {
-                    id: labelText
-
-                    Layout.alignment: Qt.AlignVCenter
-                    text: root.label
-                    color: root.enabled ? Colours.colours.onSecondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.38)
-                    font: Tokens.font.label.medium
-                    elide: Text.ElideRight
-                }
+                width: Math.min(implicitWidth, leftButton.width - Tokens.padding.medium * 2)
+                horizontalAlignment: Text.AlignHCenter
+                text: root.label
+                color: root.enabled ? Colours.colours.onSecondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.38)
+                font: Tokens.font.label.medium
+                wrapMode: Text.Wrap
             }
         }
 
@@ -89,9 +106,11 @@ Item {
 
             property real rad: menu.expanded ? implicitHeight / 2 : Tokens.rounding.medium / 2
 
+            Layout.preferredWidth: root.expandSize
+            Layout.preferredHeight: root.expandSize
+            Layout.alignment: Qt.AlignVCenter
             implicitWidth: implicitHeight
-            implicitHeight: expandIcon.implicitHeight + Tokens.padding.small * 2
-            height: buttons.height
+            implicitHeight: root.expandSize
             radius: implicitHeight / 2
             topLeftRadius: rad
             bottomLeftRadius: rad

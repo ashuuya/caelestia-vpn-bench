@@ -121,7 +121,10 @@ MouseArea {
         // it keeps swallowing clicks on whatever lies under it.
         enabled: root.expanded
 
-        implicitWidth: Math.max(root.attachTo.width, column.implicitWidth + column.anchors.margins * 2)
+        readonly property real maxMenuWidth: root.parent
+            ? Math.max(root.attachTo.width, root.parent.width - Tokens.padding.extraLarge * 2)
+            : root.attachTo.width
+        implicitWidth: Math.min(Math.max(root.attachTo.width, column.implicitWidth + column.anchors.margins * 2), maxMenuWidth)
         implicitHeight: column.implicitHeight + column.anchors.margins * 2
 
         RectangularShadow {
@@ -224,7 +227,7 @@ MouseArea {
                             text: item.modelData.text ?? ""
                             color: item.active ? Colours.colours.onTertiaryContainer : Colours.colours.onSurface
                             font: Tokens.font.body.medium
-                            elide: Text.ElideRight
+                            wrapMode: Text.Wrap
                         }
                     }
                 }
