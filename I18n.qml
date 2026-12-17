@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.2.3"
+    property string appVersion: "0.2.4"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
@@ -182,7 +182,7 @@ Singleton {
         "Замер отменён": "Benchmark cancelled",
         "Оценка:": "Score:",
         "мс": "ms",
-        "Мбит/с": "Mbps",
+        "Мбит/с": "Mbit/s",
         "%": "%",
         "Замер ·": "Run ·",
         "Проверка каналов": "Channel check",
@@ -213,6 +213,8 @@ Singleton {
         "Скрытые каналы не участвуют": "Hidden channels are excluded",
         "Когда канал быстрее: медиана Download по часу и дню недели.": "When the channel is faster: median Download by hour and weekday.",
         "Сохранить": "Save",
+        "45% Download · 25% Пинг · 10% TTFB · 10% Upload · 10% Стабильность": "45% Download · 25% Ping · 10% TTFB · 10% Upload · 10% Stability",
+        "50% Пинг · 15% TTFB · 20% Стабильность · 15% Download": "50% Ping · 15% TTFB · 20% Stability · 15% Download",
         "Канал не найден": "Channel not found",
         "Удаляет локальный кэш таблицы (~/.local/state/caelestia-vpn-bench-2/last-results.json)": "Removes the local table cache (~/.local/state/caelestia-vpn-bench-2/last-results.json)",
         "Последний отчёт": "Last report",

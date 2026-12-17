@@ -18,7 +18,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: Tokens.spacing.extraSmall
 
-    readonly property bool wide: root.width >= Tokens.font.label.small.pointSize * 58
+    readonly property bool wide: root.width >= Tokens.font.label.small.pointSize * 96
 
     // Rebuilt whenever the target list, results, selection, current tunnel or
     // best target changes. Each row carries its precomputed display state.
@@ -213,12 +213,12 @@ ColumnLayout {
         spacing: Tokens.spacing.small
 
         Text { Layout.fillWidth: true; Layout.preferredWidth: Tokens.font.label.small.pointSize * 16; text: I18n.t("ПОДКЛЮЧЕНИЕ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 7.0; horizontalAlignment: Text.AlignRight; text: I18n.t("ВЫХОД"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 9.5; horizontalAlignment: Text.AlignRight; text: I18n.t("ПИНГ / ДЖИТТЕР"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.0; horizontalAlignment: Text.AlignRight; text: I18n.t("TTFB"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.2; horizontalAlignment: Text.AlignRight; text: I18n.t("↓ СКАЧИВАНИЕ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.2; horizontalAlignment: Text.AlignRight; text: I18n.t("↑ ОТДАЧА"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.0; horizontalAlignment: Text.AlignRight; text: I18n.t("БАЛЛ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 6.8; horizontalAlignment: Text.AlignRight; text: I18n.t("ВЫХОД"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 9.8; horizontalAlignment: Text.AlignRight; text: I18n.t("ПИНГ / ДЖИТТЕР"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4; horizontalAlignment: Text.AlignRight; text: I18n.t("TTFB"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 8.2; horizontalAlignment: Text.AlignRight; text: I18n.t("↓ СКАЧИВАНИЕ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 7.8; horizontalAlignment: Text.AlignRight; text: I18n.t("↑ ОТДАЧА"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.4; horizontalAlignment: Text.AlignRight; text: I18n.t("БАЛЛ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
         Item { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.0 }
     }
 
@@ -357,7 +357,7 @@ ColumnLayout {
                     // Successful result: exit, ping/jitter, TTFB, download, upload, score.
                     Text {
                         visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 7.0
+                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 6.8
                         horizontalAlignment: Text.AlignRight
                         text: rowRect.row.result ? (rowRect.row.result.exitLoc || "—") : "—"
                         color: Colours.colours.onSurface
@@ -369,7 +369,7 @@ ColumnLayout {
                         id: widePing
 
                         visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 9.5
+                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 9.8
                         horizontalAlignment: Text.AlignRight
                         text: rowRect.row.result
                             ? root.num(rowRect.row.result.ping, 1) + " / " + root.num(rowRect.row.result.jitter, 1) + " " + I18n.t("мс")
@@ -403,7 +403,7 @@ ColumnLayout {
 
                     Text {
                         visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.0
+                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4
                         horizontalAlignment: Text.AlignRight
                         text: rowRect.row.result
                             ? root.num(rowRect.row.result.ttfb, 0) + " " + I18n.t("мс")
@@ -415,7 +415,7 @@ ColumnLayout {
 
                     Text {
                         visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.2
+                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 8.2
                         horizontalAlignment: Text.AlignRight
                         text: rowRect.row.result
                             ? root.num(rowRect.row.result.down, 1) + " " + I18n.t("Мбит/с")
@@ -427,7 +427,7 @@ ColumnLayout {
 
                     Text {
                         visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.2
+                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 7.8
                         horizontalAlignment: Text.AlignRight
                         text: rowRect.row.result
                             ? root.num(rowRect.row.result.up, 1) + " " + I18n.t("Мбит/с")
@@ -439,7 +439,7 @@ ColumnLayout {
 
                     Text {
                         visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.0
+                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.4
                         horizontalAlignment: Text.AlignRight
                         text: rowRect.row.isDirect
                             ? I18n.t("Эталон")

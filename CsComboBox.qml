@@ -72,7 +72,7 @@ Item {
             Layout.fillHeight: true
             Layout.minimumWidth: Tokens.padding.medium * 2 + Tokens.font.label.medium.pointSize * 4
             implicitWidth: Math.max(0, naturalProbe.implicitWidth + Tokens.padding.medium * 2)
-            radius: implicitHeight / 2
+            radius: height / 2
             topRightRadius: Tokens.rounding.medium / 2
             bottomRightRadius: Tokens.rounding.medium / 2
             color: root.enabled ? Colours.colours.secondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.1)
@@ -96,7 +96,7 @@ Item {
                 id: labelText
 
                 anchors.centerIn: parent
-                width: Math.min(implicitWidth, leftButton.width - Tokens.padding.medium * 2)
+                width: Math.max(0, Math.min(implicitWidth, leftButton.width - Tokens.padding.medium * 2))
                 horizontalAlignment: Text.AlignHCenter
                 text: root.label
                 color: root.enabled ? Colours.colours.onSecondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.38)
@@ -108,14 +108,15 @@ Item {
         Rectangle {
             id: expandBtn
 
-            property real rad: menu.expanded ? implicitHeight / 2 : Tokens.rounding.medium / 2
+            property real rad: menu.expanded ? height / 2 : Tokens.rounding.medium / 2
 
             Layout.preferredWidth: root.expandSize
             Layout.preferredHeight: root.expandSize
+            Layout.fillHeight: true
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: implicitHeight
+            implicitWidth: root.expandSize
             implicitHeight: root.expandSize
-            radius: implicitHeight / 2
+            radius: height / 2
             topLeftRadius: rad
             bottomLeftRadius: rad
             color: root.enabled ? Colours.colours.secondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.1)

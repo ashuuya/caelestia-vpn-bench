@@ -14,7 +14,7 @@ PageScroll {
     readonly property real contentWidth: Math.min(root.width, Tokens.sizes.nexus.maxContentWidth)
     readonly property int kpiColumns: root.contentWidth >= Tokens.font.body.medium.pointSize * 46 ? 3 : root.contentWidth >= Tokens.font.body.medium.pointSize * 25 ? 2 : 1
     readonly property bool compactH2H: root.contentWidth < Tokens.font.body.medium.pointSize * 38
-    readonly property real h2hValueWidth: Math.max(Tokens.font.label.medium.pointSize * 5.2, Tokens.font.body.medium.pointSize * 4.2)
+    readonly property real h2hValueWidth: Math.max(Tokens.font.label.medium.pointSize * 9.2, Tokens.font.body.medium.pointSize * 7.8)
     readonly property bool connected: App.connected
     readonly property bool overviewEmpty: !App.statsLoaded || App.totalRuns === 0
         || ((App.board || []).length === 0 && ((App.kpis && App.kpis.samples) || 0) === 0)
@@ -500,7 +500,7 @@ PageScroll {
             spacing: Tokens.spacing.small
 
             Text { Layout.fillWidth: true; text: I18n.t("Провайдер"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4; horizontalAlignment: Text.AlignRight; text: I18n.t("замеров"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 6.2; horizontalAlignment: Text.AlignRight; text: I18n.t("замеров"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
             Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: "↓"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
             Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.2; horizontalAlignment: Text.AlignRight; text: I18n.t("балл"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
         }
@@ -602,7 +602,7 @@ PageScroll {
                         }
 
                         Text {
-                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4
+                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 6.2
                             horizontalAlignment: Text.AlignRight
                             text: root.fmt(lbRow.modelData.runs, 0)
                             color: Colours.colours.onSurfaceVariant
