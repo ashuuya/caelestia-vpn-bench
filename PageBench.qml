@@ -27,6 +27,15 @@ PageScroll {
     readonly property bool hasBest: !!(App.best && App.best.target_id)
     readonly property string shortBest: root.compactName(String(App.best && App.best.display_name ? App.best.display_name : ""))
     readonly property string targetModeLabel: App.settings.target_mode === "full" ? "Full" : "Selective"
+    readonly property string presetTip: {
+        const cur = root.presetOptions.find(o => o.value === App.settings.score_preset) || root.presetOptions[0];
+        let desc = I18n.t("45% Download · 25% Пинг · 10% TTFB · 10% Upload · 10% Стабильность");
+        if (App.settings.score_preset === "latency")
+            desc = I18n.t("50% Пинг · 15% TTFB · 20% Стабильность · 15% Download");
+        else if (App.settings.score_preset === "throughput")
+            desc = I18n.t("70% Download · 15% Upload · 15% Пинг");
+        return cur.text + ": " + desc;
+    }
     readonly property var displayResults: App.running ? App.liveResults : App.lastResults
     readonly property var activeChips: {
         const chips = [];
@@ -273,6 +282,7 @@ PageScroll {
                     options: root.presetOptions
                     value: App.settings.score_preset
                     enabled: !root.busy
+                    tooltip: root.presetTip
                     onSelected: value => App.updateSetting("score_preset", value)
                 }
             }
@@ -290,6 +300,7 @@ PageScroll {
                     options: root.modeOptions
                     value: App.settings.target_mode
                     enabled: !root.busy
+                    tooltip: I18n.t("В каком режиме включать VPN кнопками «Лучший VPN» и «Включить»")
                     onSelected: value => App.updateSetting("target_mode", value)
 
                 }

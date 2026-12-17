@@ -482,6 +482,7 @@ PageScroll {
             CsComboBox {
                 options: App.sortOptions
                 value: (App.sortOptions[App.sortKey] || App.sortOptions[0]).value
+                tooltip: I18n.t("По какому столбцу сортировать рейтинг")
                 onSelected: value => {
                     const idx = App.sortOptions.findIndex(o => o.value === value);
                     if (idx >= 0)
@@ -646,6 +647,7 @@ PageScroll {
                     options: root.providerOptions
                     value: App.h2hA
                     placeholder: I18n.t("Выберите канал")
+                    tooltip: I18n.t("Канал, который сравниваем")
                     onSelected: value => {
                         App.h2hA = value;
                         App.loadH2H();
@@ -661,6 +663,7 @@ PageScroll {
                     options: root.providerOptions
                     value: App.h2hB
                     placeholder: I18n.t("Выберите канал")
+                    tooltip: I18n.t("Канал, с которым сравниваем")
                     onSelected: value => {
                         App.h2hB = value;
                         App.loadH2H();
@@ -986,6 +989,7 @@ PageScroll {
                     options: root.providerOptions
                     value: App.profileId
                     placeholder: I18n.t("Выберите канал")
+                    tooltip: I18n.t("Канал, который разбираем")
                     onSelected: value => {
                         App.profileId = value;
                         App.loadProvider();

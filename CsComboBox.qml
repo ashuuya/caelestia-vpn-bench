@@ -5,7 +5,7 @@
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
+import QtQuick.Controls
 import Caelestia.Config
 
 Item {
@@ -14,9 +14,13 @@ Item {
     property var options: []
     property string value: ""
     property string placeholder: ""
+    property string tooltip: ""
     readonly property var current: root.options.find(o => o.value === root.value)
     readonly property string label: root.current ? root.current.text : root.placeholder
     signal selected(string value)
+    readonly property bool hovered: hoverHandler.hovered
+
+    HoverHandler { id: hoverHandler }
 
     // Long option labels wrap inside a bounded width instead of being elided.
     readonly property real expandSize: expandIcon.implicitHeight + Tokens.padding.small * 2
@@ -156,6 +160,24 @@ Item {
                 color: Colours.colours.onSecondaryContainer
                 onClicked: menu.expanded = !menu.expanded
             }
+        }
+    }
+
+    ToolTip {
+        id: controlTip
+
+        visible: root.hovered && root.tooltip !== ""
+        delay: 450
+        text: root.tooltip
+        background: Rectangle {
+            color: Colours.colours.inverseSurface
+            radius: Tokens.rounding.medium
+        }
+        contentItem: Text {
+            text: controlTip.text
+            color: Colours.colours.inverseOnSurface
+            font: Tokens.font.label.small
+            wrapMode: Text.Wrap
         }
     }
 

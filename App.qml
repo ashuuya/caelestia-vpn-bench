@@ -428,6 +428,14 @@ Singleton {
                     if (root.statsTab === "provider")
                         root.loadProvider();
                 }
+            } else {
+                root.h2hA = "";
+                root.h2hB = "";
+                root.profileId = "";
+                root.h2h = ({});
+                root.profile = ({});
+                root.profileYear = ({cells: [], bounds: [], today: ""});
+                root.profileHours = ({cells: [], bounds: []});
             }
         });
     }

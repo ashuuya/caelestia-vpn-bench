@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.2.2"
+    property string appVersion: "0.2.3"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
@@ -213,6 +213,7 @@ Singleton {
         "Скрытые каналы не участвуют": "Hidden channels are excluded",
         "Когда канал быстрее: медиана Download по часу и дню недели.": "When the channel is faster: median Download by hour and weekday.",
         "Сохранить": "Save",
+        "Канал не найден": "Channel not found",
         "Удаляет локальный кэш таблицы (~/.local/state/caelestia-vpn-bench-2/last-results.json)": "Removes the local table cache (~/.local/state/caelestia-vpn-bench-2/last-results.json)",
         "Последний отчёт": "Last report",
         "Пресет последнего отчёта": "Last report preset",

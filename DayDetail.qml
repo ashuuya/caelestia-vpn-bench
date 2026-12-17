@@ -136,9 +136,9 @@ Card {
 
             Repeater {
                 model: [
-                    { label: I18n.t("↓ медиана"), value: root.fmt(root.detail.down) + " " + I18n.t("Мбит/с") },
-                    { label: I18n.t("↑ медиана"), value: root.fmt(root.detail.up) + " " + I18n.t("Мбит/с") },
-                    { label: I18n.t("пинг"), value: root.fmt(root.detail.ping) + " " + I18n.t("мс") },
+                    { label: I18n.t("↓ медиана"), value: root.detail.down !== null && root.detail.down !== undefined ? root.fmt(root.detail.down) + " " + I18n.t("Мбит/с") : "—" },
+                    { label: I18n.t("↑ медиана"), value: root.detail.up !== null && root.detail.up !== undefined ? root.fmt(root.detail.up) + " " + I18n.t("Мбит/с") : "—" },
+                    { label: I18n.t("пинг"), value: root.detail.ping !== null && root.detail.ping !== undefined ? root.fmt(root.detail.ping) + " " + I18n.t("мс") : "—" },
                     { label: I18n.t("балл"), value: root.fmt(root.detail.score) }
                 ]
 

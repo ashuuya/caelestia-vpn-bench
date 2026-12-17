@@ -235,11 +235,14 @@ Item {
     }
 
     Rectangle {
+        id: hoverTip
+
         visible: root.hoverText !== ""
         z: 50
         x: Math.min(Math.max(0, root.hoverX + Tokens.spacing.medium), Math.max(0, root.width - width))
         y: Math.max(0, root.hoverY - implicitHeight - Tokens.spacing.small)
-        implicitWidth: hoverLabel.implicitWidth + Tokens.padding.medium * 2
+        implicitWidth: Math.min(hoverLabel.implicitWidth + Tokens.padding.medium * 2,
+            Math.max(Tokens.font.label.small.pointSize * 12, root.width - Tokens.padding.small * 2))
         implicitHeight: hoverLabel.implicitHeight + Tokens.padding.small * 2
         radius: Tokens.rounding.medium
         color: Colours.colours.inverseSurface
@@ -248,9 +251,12 @@ Item {
             id: hoverLabel
 
             anchors.centerIn: parent
+            width: Math.min(implicitWidth, hoverTip.width - Tokens.padding.medium * 2)
+            horizontalAlignment: Text.AlignHCenter
             text: root.hoverText
             color: Colours.colours.inverseOnSurface
             font: Tokens.font.label.small
+            wrapMode: Text.Wrap
         }
     }
 }
