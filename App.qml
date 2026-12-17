@@ -387,16 +387,14 @@ Singleton {
         if (!Backend.connected)
             return;
         root.loadStats();
-        if (root.statsTab === "h2h")
-            root.loadH2H();
-        else if (root.statsTab === "provider")
-            root.loadProvider();
-        if (root.selectedDay !== "")
-            root.loadDay(root.selectedDay);
     }
 
     function loadStats() {
-        Backend.request("stats", { action: "overview", days: root.days, scope: root.scope }, function(r, err) {
+        const reqScope = root.scope;
+        const reqDays = root.days;
+        Backend.request("stats", { action: "overview", days: reqDays, scope: reqScope }, function(r, err) {
+            if (reqScope !== root.scope || reqDays !== root.days)
+                return;
             if (!r) {
                 root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
                 return;
@@ -412,22 +410,12 @@ Singleton {
             // Keep head-to-head and provider selections inside the scoped board.
             const boardIds = root.board.map(b => b.target_id);
             if (boardIds.length > 0) {
-                let h2hChanged = false;
-                if (boardIds.indexOf(root.h2hA) < 0) {
+                if (boardIds.indexOf(root.h2hA) < 0)
                     root.h2hA = boardIds[0];
-                    h2hChanged = true;
-                }
-                if (root.h2hB === root.h2hA || boardIds.indexOf(root.h2hB) < 0) {
+                if (root.h2hB === root.h2hA || boardIds.indexOf(root.h2hB) < 0)
                     root.h2hB = boardIds.find(id => id !== root.h2hA) || "";
-                    h2hChanged = true;
-                }
-                if (h2hChanged && root.statsTab === "h2h")
-                    root.loadH2H();
-                if (boardIds.indexOf(root.profileId) < 0) {
+                if (boardIds.indexOf(root.profileId) < 0)
                     root.profileId = boardIds[0];
-                    if (root.statsTab === "provider")
-                        root.loadProvider();
-                }
             } else {
                 root.h2hA = "";
                 root.h2hB = "";
@@ -437,18 +425,32 @@ Singleton {
                 root.profileYear = ({cells: [], bounds: [], today: ""});
                 root.profileHours = ({cells: [], bounds: []});
             }
+            // Dependent tabs load only after the board and selections are current.
+            if (root.statsTab === "h2h")
+                root.loadH2H();
+            else if (root.statsTab === "provider")
+                root.loadProvider();
+            if (root.selectedDay !== "")
+                root.loadDay(root.selectedDay);
         });
     }
 
     function loadH2H() {
-        if (!root.h2hA || !root.h2hB || root.h2hA === root.h2hB) {
+        const boardIds = (root.board || []).map(b => b.target_id);
+        if (!root.statsLoaded || !root.h2hA || !root.h2hB || root.h2hA === root.h2hB
+                || boardIds.indexOf(root.h2hA) < 0 || boardIds.indexOf(root.h2hB) < 0) {
             root.h2h = ({});
             return;
         }
+        const reqA = root.h2hA;
+        const reqB = root.h2hB;
+        const reqScope = root.scope;
         Backend.request("stats", {
-            action: "headtohead", a: root.h2hA, b: root.h2hB,
-            days: root.days, scope: root.scope
+            action: "headtohead", a: reqA, b: reqB,
+            days: root.days, scope: reqScope
         }, function(r, err) {
+            if (root.h2hA !== reqA || root.h2hB !== reqB || root.scope !== reqScope)
+                return;
             if (!r) {
                 root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
                 return;
@@ -458,12 +460,21 @@ Singleton {
     }
 
     function loadProvider() {
-        if (!root.profileId)
+        const boardIds = (root.board || []).map(b => b.target_id);
+        if (!root.statsLoaded || !root.profileId || boardIds.indexOf(root.profileId) < 0) {
+            root.profile = ({});
+            root.profileYear = ({cells: [], bounds: [], today: ""});
+            root.profileHours = ({cells: [], bounds: []});
             return;
+        }
+        const reqId = root.profileId;
+        const reqScope = root.scope;
         Backend.request("stats", {
-            action: "provider", target_id: root.profileId,
-            days: root.days, scope: root.scope
+            action: "provider", target_id: reqId,
+            days: root.days, scope: reqScope
         }, function(r, err) {
+            if (root.profileId !== reqId || root.scope !== reqScope)
+                return;
             if (!r) {
                 root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
                 return;
@@ -481,9 +492,13 @@ Singleton {
             root.dayRuns = [];
             return;
         }
+        const reqDay = root.selectedDay;
+        const reqScope = root.scope;
         Backend.request("stats", {
-            action: "day", day: root.selectedDay, days: root.days, scope: root.scope
+            action: "day", day: reqDay, days: root.days, scope: reqScope
         }, function(r, err) {
+            if (root.selectedDay !== reqDay || root.scope !== reqScope)
+                return;
             if (!r) {
                 root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
                 return;
@@ -495,18 +510,14 @@ Singleton {
 
     function setStatsTab(tab) {
         root.statsTab = tab;
-        if (tab === "overview" || tab === "leaderboard") {
-            if (!root.statsLoaded)
-                root.loadStats();
-        } else if (tab === "h2h") {
-            if (!root.statsLoaded)
-                root.loadStats();
-            root.loadH2H();
-        } else if (tab === "provider") {
-            if (!root.statsLoaded)
-                root.loadStats();
-            root.loadProvider();
+        if (!root.statsLoaded) {
+            root.loadStats();
+            return;
         }
+        if (tab === "h2h")
+            root.loadH2H();
+        else if (tab === "provider")
+            root.loadProvider();
     }
 
     function exportStats(format) {

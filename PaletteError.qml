@@ -4,11 +4,10 @@
 // colours instead of inventing a fallback palette.
 
 import QtQuick
-import QtQuick.Controls
 import Quickshell
 import Caelestia.Config
 
-Window {
+FloatingWindow {
     id: root
 
     SystemPalette {
@@ -17,18 +16,28 @@ Window {
     }
 
     title: "Caelestia VPN Bench — " + I18n.t("Ошибка палитры")
-    width: Math.round(Tokens.font.body.medium.pointSize * 46)
-    height: Math.round(Tokens.font.body.medium.pointSize * 16)
+    Config.screen: root.screen ? root.screen.name : ""
+    Tokens.screen: root.screen ? root.screen.name : ""
+    readonly property int naturalHeight: Math.round((root.screen ? root.screen.height : 1440) * Tokens.sizes.nexus.heightMult)
+    readonly property int naturalWidth: Math.round(root.naturalHeight * Tokens.sizes.nexus.ratio)
+    implicitWidth: root.naturalWidth
+    implicitHeight: root.naturalHeight
+    minimumSize: Qt.size(Tokens.sizes.nexus.minWidth, Tokens.sizes.nexus.minHeight)
     color: sys.window
     visible: true
 
+    onClosed: Quickshell.execDetached(["kill", "-TERM", String(Quickshell.processId)])
+
     Shortcut {
         sequence: "Ctrl+Q"
+        context: Qt.WindowShortcut
         onActivated: Quickshell.execDetached(["kill", "-TERM", String(Quickshell.processId)])
     }
 
     Column {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: Tokens.padding.extraLarge
         spacing: Tokens.spacing.medium
 
