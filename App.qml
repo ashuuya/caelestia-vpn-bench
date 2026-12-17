@@ -45,7 +45,6 @@ Singleton {
     property var lastRuns: []
     property bool statsLoaded: false
     property int sortKey: 0
-    property bool sortAsc: false
     property string h2hA: ""
     property string h2hB: ""
     property var h2h: ({})
@@ -84,28 +83,34 @@ Singleton {
     property bool settingsBusy: false
 
     readonly property var scopeOptions: [
-        { value: "vpn", text: I18n.t("VPN") },
-        { value: "all", text: I18n.t("Все") },
-        { value: "direct", text: I18n.t("Прямой") }
+        { value: "vpn", text: I18n.t("Только VPN") },
+        { value: "all", text: I18n.t("Всё, включая Direct") },
+        { value: "direct", text: I18n.t("Только Direct") }
     ]
+    // Original board sorting: score, ping, download, upload. Ping sorts
+    // ascending; the other three descending; missing values always go last.
     readonly property var sortOptions: [
-        { value: "score", text: I18n.t("Оценка") },
-        { value: "down", text: I18n.t("Загрузка") },
-        { value: "up", text: I18n.t("Отдача") },
-        { value: "ping", text: I18n.t("Пинг") }
+        { value: "score", text: I18n.t("Балл"), key: "score_median", asc: false },
+        { value: "ping", text: I18n.t("Пинг"), key: "ping_median", asc: true },
+        { value: "down", text: I18n.t("↓"), key: "down_median", asc: false },
+        { value: "up", text: I18n.t("↑"), key: "up_median", asc: false }
     ]
     readonly property var sortedBoard: {
-        const keys = ["score_median", "down_median", "up_median", "ping_median"];
-        const key = keys[root.sortKey] || "score_median";
-        const asc = root.sortKey === 3 ? !root.sortAsc : root.sortAsc;
+        const opt = root.sortOptions[root.sortKey] || root.sortOptions[0];
+        const key = opt.key;
         const arr = (root.board || []).slice();
         arr.sort((a, b) => {
             const av = a[key], bv = b[key];
-            if (av === null || av === undefined) return 1;
-            if (bv === null || bv === undefined) return -1;
-            if (av === bv)
-                return String(a.name || a.target_id || "").localeCompare(String(b.name || b.target_id || ""));
-            return asc ? av - bv : bv - av;
+            const am = av === null || av === undefined;
+            const bm = bv === null || bv === undefined;
+            if (am !== bm)
+                return am ? 1 : -1;
+            if (!am && av !== bv) {
+                const an = Number(av), bn = Number(bv);
+                if (isFinite(an) && isFinite(bn) && an !== bn)
+                    return opt.asc ? an - bn : bn - an;
+            }
+            return String(a.name || a.target_id || "").localeCompare(String(b.name || b.target_id || ""));
         });
         return arr;
     }
@@ -360,6 +365,8 @@ Singleton {
             root.loadH2H();
         else if (root.statsTab === "provider")
             root.loadProvider();
+        if (root.selectedDay !== "")
+            root.loadDay(root.selectedDay);
     }
 
     function loadStats() {
@@ -376,6 +383,26 @@ Singleton {
             root.totalRuns = Number(r.total_runs ?? 0);
             root.lastRuns = r.last_runs || [];
             root.statsLoaded = true;
+            // Keep head-to-head and provider selections inside the scoped board.
+            const boardIds = root.board.map(b => b.target_id);
+            if (boardIds.length > 0) {
+                let h2hChanged = false;
+                if (boardIds.indexOf(root.h2hA) < 0) {
+                    root.h2hA = boardIds[0];
+                    h2hChanged = true;
+                }
+                if (root.h2hB === root.h2hA || boardIds.indexOf(root.h2hB) < 0) {
+                    root.h2hB = boardIds.find(id => id !== root.h2hA) || "";
+                    h2hChanged = true;
+                }
+                if (h2hChanged && root.statsTab === "h2h")
+                    root.loadH2H();
+                if (boardIds.indexOf(root.profileId) < 0) {
+                    root.profileId = boardIds[0];
+                    if (root.statsTab === "provider")
+                        root.loadProvider();
+                }
+            }
         });
     }
 

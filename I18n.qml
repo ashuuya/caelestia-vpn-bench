@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.1.9"
+    property string appVersion: "0.2.0"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
@@ -211,6 +211,7 @@ Singleton {
         "Готово к запуску": "Ready to run",
         "Выберите хотя бы один канал": "Select at least one channel",
         "Скрытые каналы не участвуют": "Hidden channels are excluded",
+        "Когда канал быстрее: медиана Download по часу и дню недели.": "When the channel is faster: median Download by hour and weekday.",
         "Последний отчёт": "Last report",
         "Пресет последнего отчёта": "Last report preset",
         "Туннель": "Tunnel",

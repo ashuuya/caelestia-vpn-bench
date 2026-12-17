@@ -18,10 +18,14 @@ PageScroll {
     readonly property bool connected: App.connected
     readonly property bool overviewEmpty: !App.statsLoaded || App.totalRuns === 0
         || ((App.board || []).length === 0 && ((App.kpis && App.kpis.samples) || 0) === 0)
-    readonly property var targetOptions: {
+    // Pickers list the same filtered ranking as the leaderboard, like the
+    // original stats page; selections are kept while they remain in scope.
+    readonly property var providerOptions: {
         const out = [];
-        for (const t of App.targets)
-            out.push({ value: t.id, text: t.name || t.id });
+        for (const b of (App.board || [])) {
+            if (b.target_id)
+                out.push({ value: b.target_id, text: b.name || b.target_id });
+        }
         return out;
     }
     readonly property var tabs: [
@@ -30,27 +34,65 @@ PageScroll {
         { value: "h2h", text: I18n.t("Лоб в лоб"), icon: "compare_arrows" },
         { value: "provider", text: I18n.t("Провайдер"), icon: "badge" }
     ]
-    readonly property var metricLabels: ({
-        score: I18n.t("Оценка"),
-        down: I18n.t("Загрузка") + " · " + I18n.t("Мбит/с"),
-        up: I18n.t("Отдача") + " · " + I18n.t("Мбит/с"),
-        ping: I18n.t("Пинг") + " · " + I18n.t("мс"),
-        jitter: I18n.t("Джиттер") + " · " + I18n.t("мс"),
-        loss: I18n.t("Потери") + " · %",
-        ttfb: I18n.t("TTFB") + " · " + I18n.t("мс")
-    })
-
     Component.onCompleted: {
-        if (App.connected && !App.statsLoaded)
+        if (App.connected)
             App.refreshStats();
     }
 
     Connections {
         target: App
         function onConnectedChanged() {
-            if (App.connected && !App.statsLoaded)
+            if (App.connected)
                 App.refreshStats();
         }
+    }
+
+    function metricLabel(key) {
+        const map = {
+            score: "балл",
+            down: "скорость ↓",
+            up: "скорость ↑",
+            ping: "пинг",
+            jitter: "джиттер",
+            loss: "потери",
+            ttfb: "TTFB"
+        };
+        return I18n.t(map[key] || String(key));
+    }
+
+    function metricUnit(key) {
+        const map = {
+            score: "/100",
+            down: "Мбит/с",
+            up: "Мбит/с",
+            ping: "мс",
+            jitter: "мс",
+            loss: "%",
+            ttfb: "мс"
+        };
+        return I18n.t(map[key] || "");
+    }
+
+    function deltaText(metric) {
+        if (!metric || metric.delta === null || metric.delta === undefined)
+            return "—";
+        const d = Number(metric.delta);
+        if (!isFinite(d))
+            return "—";
+        if (Math.abs(d) < 0.05)
+            return "=";
+        return (d > 0 ? "▲ " : "▼ ") + root.fmt(Math.abs(d));
+    }
+
+    function deltaColor(metric) {
+        if (!metric || metric.delta === null || metric.delta === undefined)
+            return Colours.colours.onSurfaceVariant;
+        const d = Number(metric.delta);
+        if (!isFinite(d) || Math.abs(d) < 0.05)
+            return Colours.colours.onSurfaceVariant;
+        const higher = metric.higher !== false;
+        const betterForA = higher ? d > 0 : d < 0;
+        return betterForA ? Colours.colours.success : Colours.colours.error;
     }
 
     function fmt(value, digits) {
@@ -89,10 +131,10 @@ PageScroll {
         if (sec < 90)
             return I18n.t("только что");
         if (sec < 3600)
-            return Math.floor(sec / 60) + " " + I18n.t("мин назад");
+            return I18n.t("{n} мин назад").replace("{n}", String(Math.floor(sec / 60)));
         if (sec < 86400)
-            return Math.floor(sec / 3600) + " " + I18n.t("ч назад");
-        return Math.floor(sec / 86400) + " " + I18n.t("дн назад");
+            return I18n.t("{n} ч назад").replace("{n}", String(Math.floor(sec / 3600)));
+        return I18n.t("{n} дн назад").replace("{n}", String(Math.floor(sec / 86400)));
     }
 
     function trendValue() {
@@ -103,18 +145,52 @@ PageScroll {
         if (!isFinite(v))
             return "—";
         const arrow = v >= 1 ? "↑" : v <= -1 ? "↓" : "→";
-        return `${arrow} ${v >= 0 ? "+" : ""}${v.toFixed(1)} %`;
+        return `${arrow} ${I18n.t("{v} %").replace("{v}", Math.abs(v).toFixed(0))}`;
     }
 
-    function fmtSigned(value) {
-        if (value === null || value === undefined)
-            return "—";
-        const n = Number(value);
-        if (!isFinite(n))
-            return "—";
-        if (Math.abs(n) < 0.05)
-            return "0.0";
-        return (n > 0 ? "+" : "−") + Math.abs(n).toFixed(1);
+    function providerNote() {
+        const p = App.profile || ({});
+        if (!App.profileId || !p || Object.keys(p).length === 0)
+            return "";
+        if (Number(p.total || 0) === 0)
+            return I18n.t("Замеров по этому каналу нет.");
+        const parts = [];
+        if (p.best_day && p.best_score !== null && p.best_score !== undefined)
+            parts.push(I18n.t("Лучший день: {d} · {v}")
+                .replace("{d}", root.fmtDay(p.best_day))
+                .replace("{v}", root.fmt(p.best_score)));
+        if (Number(p.error_runs || 0) > 0)
+            parts.push(I18n.t("неудачных замеров: {n}").replace("{n}", root.fmt(p.error_runs, 0)));
+        return parts.join(" · ");
+    }
+
+    function h2hPairedScoreText() {
+        const h = App.h2h || ({});
+        const pa = h.paired || ({});
+        if (!pa.days)
+            return "";
+        let t = I18n.t("{a} лучше в {x} дн., {b} — в {y} дн., поровну {z}");
+        t = t.replace("{a}", (h.a && h.a.name) || App.h2hA)
+             .replace("{b}", (h.b && h.b.name) || App.h2hB)
+             .replace("{x}", root.fmt(pa.a_days, 0))
+             .replace("{y}", root.fmt(pa.b_days, 0))
+             .replace("{z}", root.fmt(pa.tie_days, 0));
+        return t;
+    }
+
+    function h2hPairedDetail() {
+        const h = App.h2h || ({});
+        const pa = h.paired || ({});
+        if (!pa.days)
+            return "";
+        let t = I18n.t("Парных дней: {n} — только дни, когда оба канала замерялись в одну дату.")
+            .replace("{n}", root.fmt(pa.days, 0));
+        if (pa.median_delta !== null && pa.median_delta !== undefined)
+            t += " " + I18n.t("Медиана разницы балла по этим дням: {v}")
+                .replace("{v}", root.fmt(pa.median_delta));
+        if (pa.few_data)
+            t += " " + I18n.t("Мало парных дней — вывод предварительный.");
+        return t;
     }
 
     function isDirectTarget(id) {
@@ -129,17 +205,17 @@ PageScroll {
             return "";
         const parts = [];
         if (row.ping_median !== null && row.ping_median !== undefined)
-            parts.push(I18n.t("Пинг") + " " + root.fmt(row.ping_median) + " " + I18n.t("мс"));
+            parts.push(I18n.t("пинг {v} мс").replace("{v}", root.fmt(row.ping_median)));
         if (row.up_median !== null && row.up_median !== undefined)
-            parts.push("↑ " + root.fmt(row.up_median) + " " + I18n.t("Мбит/с"));
+            parts.push(I18n.t("↑ {v} Мбит/с").replace("{v}", root.fmt(row.up_median)));
         if (row.jitter_median !== null && row.jitter_median !== undefined)
-            parts.push(I18n.t("Джиттер") + " " + root.fmt(row.jitter_median) + " " + I18n.t("мс"));
+            parts.push(I18n.t("джиттер {v} мс").replace("{v}", root.fmt(row.jitter_median)));
         if (row.loss_median !== null && row.loss_median !== undefined)
-            parts.push(I18n.t("Потери") + " " + root.fmt(row.loss_median) + " %");
+            parts.push(I18n.t("потери {v} %").replace("{v}", root.fmt(row.loss_median)));
         if (row.last_seen)
-            parts.push(I18n.t("Последний замер") + " " + root.fmtDay(row.last_seen));
+            parts.push(I18n.t("последний замер {d}").replace("{d}", root.fmtDay(row.last_seen)));
         if (row.few_data)
-            parts.push(I18n.t("Мало данных") + " (< 3 " + I18n.t("Замеров") + ")");
+            parts.push(I18n.t("мало данных: меньше {n} замеров").replace("{n}", "3"));
         return parts.join(" · ");
     }
 
@@ -259,21 +335,29 @@ PageScroll {
                     accent: true
                     label: I18n.t("Лучший день")
                     value: root.fmtDay(App.kpis.best_day)
-                    hint: `${I18n.t("Замеров")} ${root.fmt(App.kpis.best_day_runs, 0)} · ${I18n.t("Оценка")} ${root.fmt(App.kpis.best_day_score)}`
+                    hint: App.kpis.best_day
+                        ? I18n.t("{n} зам. · score {s}")
+                            .replace("{n}", root.fmt(App.kpis.best_day_runs, 0))
+                            .replace("{s}", root.fmt(App.kpis.best_day_score))
+                        : ""
                 }
 
                 KpiCard {
                     label: I18n.t("Лучший провайдер")
                     value: (App.kpis.best_provider && (App.kpis.best_provider.name || App.kpis.best_provider.target_id)) || "—"
-                    hint: App.kpis.best_provider
-                        ? `${I18n.t("Оценка")} ${root.fmt(App.kpis.best_provider.score_median)} · ${I18n.t("Замеров")} ${root.fmt(App.kpis.best_provider.runs, 0)}`
-                        : I18n.t("Нет данных")
+                    hint: App.kpis.best_provider && App.kpis.best_provider.score_median !== null && App.kpis.best_provider.score_median !== undefined
+                        ? I18n.t("score {s}").replace("{s}", root.fmt(App.kpis.best_provider.score_median))
+                        : ""
                 }
 
                 KpiCard {
                     label: I18n.t("Медиана ↓")
-                    value: root.fmt(App.kpis.down_median) + " " + I18n.t("Мбит/с")
-                    hint: "↑ " + root.fmt(App.kpis.up_median) + " " + I18n.t("Мбит/с")
+                    value: App.kpis.down_median !== null && App.kpis.down_median !== undefined
+                        ? root.fmt(App.kpis.down_median) + " " + I18n.t("Мбит/с")
+                        : "—"
+                    hint: App.kpis.up_median !== null && App.kpis.up_median !== undefined
+                        ? I18n.t("↑ {v} Мбит/с").replace("{v}", root.fmt(App.kpis.up_median))
+                        : ""
                 }
 
                 KpiCard {
@@ -285,13 +369,24 @@ PageScroll {
                 KpiCard {
                     label: I18n.t("Свежесть")
                     value: root.ageText(App.kpis.last_run)
-                    hint: `${root.fmt(App.kpis.days_with_runs, 0)} ${I18n.t("дн. с прогонами")}`
+                    hint: App.kpis.last_run
+                        ? I18n.t("{n} дн. с прогонами").replace("{n}", root.fmt(App.kpis.days_with_runs, 0))
+                        : ""
                 }
             }
 
             Card {
-                title: I18n.t("Тепловая карта года")
-                subtitle: I18n.t("Медиана оценки по дням")
+                title: I18n.t("Год: медиана score по дням")
+                subtitle: I18n.t("Чем ярче клетка, тем выше балл. Клик по дню — детали за этот день.")
+
+                Text {
+                    Layout.alignment: Qt.AlignRight
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignRight
+                    text: I18n.t("за год")
+                    color: Colours.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
+                }
 
                 Heatmap {
                     Layout.fillWidth: true
@@ -299,7 +394,7 @@ PageScroll {
                     cells: (App.year && App.year.cells) || []
                     bounds: (App.year && App.year.bounds) || []
                     selectedDay: App.selectedDay
-                    onDayClicked: day => App.loadDay(day)
+                    onDayClicked: day => App.loadDay(App.selectedDay === day ? "" : day)
                 }
 
                 RowLayout {
@@ -334,8 +429,8 @@ PageScroll {
             }
 
             Card {
-                title: I18n.t("Активность по часам")
-                subtitle: I18n.t("Медиана загрузки по дням недели и часам")
+                title: I18n.t("Часы × дни недели: медиана ↓")
+                subtitle: I18n.t("Когда канал быстрее: медиана Download по часу и дню недели.")
 
                 Heatmap {
                     Layout.fillWidth: true
@@ -345,27 +440,12 @@ PageScroll {
                 }
             }
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
-
-                SectionHeader { text: I18n.t("Подробности дня") }
-
-                Text {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Tokens.padding.small
-                    Layout.bottomMargin: Tokens.spacing.extraSmall
-                    text: App.selectedDay !== "" ? root.fmtDay(App.selectedDay) : I18n.t("Выберите день на карте")
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
-                }
-
-                DayDetail {
-                    day: App.selectedDay
-                    detail: App.dayDetail || ({})
-                    runs: App.dayRuns || []
-                }
+            DayDetail {
+                visible: App.selectedDay !== ""
+                day: App.selectedDay
+                detail: App.dayDetail || ({})
+                runs: App.dayRuns || []
+                onClosed: App.loadDay("")
             }
         }
     }
@@ -376,12 +456,12 @@ PageScroll {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
 
-        SectionHeader { text: I18n.t("Лидерборд") }
+        SectionHeader { text: I18n.t("Рейтинг провайдеров") }
 
         Text {
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.padding.small
-            text: I18n.t("Медианы по каналам за выбранный охват")
+            text: I18n.t("Медианы за год по всем замерам. «*» — меньше {n} замеров, такой строке рано в рейтинг.").replace("{n}", "3")
             color: Colours.colours.onSurfaceVariant
             font: Tokens.font.body.small
             wrapMode: Text.Wrap
@@ -393,6 +473,7 @@ PageScroll {
             spacing: Tokens.spacing.small
 
             Text {
+                Layout.alignment: Qt.AlignVCenter
                 text: I18n.t("Сортировка")
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.label.medium
@@ -407,24 +488,20 @@ PageScroll {
                         App.sortKey = idx;
                 }
             }
-
-            CsButton {
-                icon: (App.sortKey === 3 ? !App.sortAsc : App.sortAsc) ? "arrow_upward" : "arrow_downward"
-                text: (App.sortKey === 3 ? !App.sortAsc : App.sortAsc) ? I18n.t("Возр.") : I18n.t("Убыв.")
-                flat: true
-                onClicked: App.sortAsc = !App.sortAsc
-            }
         }
 
-        Text {
+        RowLayout {
             visible: (App.sortedBoard || []).length > 0
             Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.small
-            Layout.topMargin: Tokens.spacing.extraSmall
-            text: "* — " + I18n.t("Мало данных") + " (< 3 " + I18n.t("Замеров") + ")"
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.small
-            wrapMode: Text.Wrap
+            Layout.leftMargin: Tokens.padding.largeIncreased
+            Layout.rightMargin: Tokens.padding.largeIncreased
+            Layout.topMargin: Tokens.spacing.small
+            spacing: Tokens.spacing.small
+
+            Text { Layout.fillWidth: true; text: I18n.t("Провайдер"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4; horizontalAlignment: Text.AlignRight; text: I18n.t("замеров"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: "↓"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.2; horizontalAlignment: Text.AlignRight; text: I18n.t("балл"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
         }
 
         Text {
@@ -432,8 +509,8 @@ PageScroll {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spacing.large
             Layout.bottomMargin: Tokens.spacing.large
-            horizontalAlignment: Text.AlignHCenter
-            text: App.connected ? I18n.t("Нет данных") : I18n.t("Нет соединения с демоном")
+            Layout.leftMargin: Tokens.padding.small
+            text: I18n.t("За год замеров нет — сделайте прогон замера")
             color: Colours.colours.onSurfaceVariant
             font: Tokens.font.body.medium
             wrapMode: Text.Wrap
@@ -450,29 +527,16 @@ PageScroll {
 
                     required property var modelData
                     required property int index
-                    readonly property bool rowWide: root.contentWidth >= Tokens.font.body.medium.pointSize * 40
 
                     first: lbRow.index === 0
                     last: lbRow.index === (App.sortedBoard || []).length - 1
                     implicitHeight: lbLayout.implicitHeight + Tokens.padding.medium * 2
 
-                    CsStateLayer {
-                        id: lbState
-
-                        anchors.fill: parent
-                        topLeftRadius: lbRow.topLeftRadius
-                        topRightRadius: lbRow.topRightRadius
-                        bottomLeftRadius: lbRow.bottomLeftRadius
-                        bottomRightRadius: lbRow.bottomRightRadius
-                        onClicked: {
-                            App.profileId = lbRow.modelData.target_id;
-                            App.setStatsTab("provider");
-                        }
-                    }
+                    HoverHandler { id: lbHover }
 
                     ToolTip {
                         id: lbTip
-                        visible: lbState.containsMouse
+                        visible: lbHover.hovered
                         delay: 450
                         text: root.boardTooltip(lbRow.modelData)
                         background: Rectangle {
@@ -487,6 +551,18 @@ PageScroll {
                         }
                     }
 
+                    CsStateLayer {
+                        anchors.fill: parent
+                        topLeftRadius: lbRow.topLeftRadius
+                        topRightRadius: lbRow.topRightRadius
+                        bottomLeftRadius: lbRow.bottomLeftRadius
+                        bottomRightRadius: lbRow.bottomRightRadius
+                        onClicked: {
+                            App.profileId = lbRow.modelData.target_id;
+                            App.setStatsTab("provider");
+                        }
+                    }
+
                     RowLayout {
                         id: lbLayout
                         anchors.left: parent.left
@@ -496,48 +572,36 @@ PageScroll {
                         anchors.rightMargin: Tokens.padding.largeIncreased
                         spacing: Tokens.spacing.small
 
-                        Text {
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 1.7
-                            text: String(lbRow.index + 1)
-                            color: Colours.colours.onSurfaceVariant
-                            font: Tokens.font.label.medium
-                        }
-
-                        ColumnLayout {
+                        RowLayout {
                             Layout.fillWidth: true
-                            spacing: 0
+                            spacing: Tokens.spacing.extraSmall
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: Tokens.spacing.extraSmall
+                            Text {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: String(lbRow.index + 1) + "."
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.medium
+                            }
 
-                                CsIcon {
-                                    text: root.isDirectTarget(lbRow.modelData.target_id) ? "lan" : "vpn_lock"
-                                    color: root.isDirectTarget(lbRow.modelData.target_id) ? Colours.colours.tertiary : Colours.colours.primary
-                                    fontStyle: Tokens.font.icon.small
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: (lbRow.modelData.name || lbRow.modelData.target_id) + (lbRow.modelData.few_data ? " *" : "")
-                                    color: Colours.colours.onSurface
-                                    font: Tokens.font.body.small
-                                    wrapMode: Text.Wrap
-                                }
+                            CsIcon {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: root.isDirectTarget(lbRow.modelData.target_id) ? "lan" : "vpn_lock"
+                                color: root.isDirectTarget(lbRow.modelData.target_id) ? Colours.colours.tertiary : Colours.colours.primary
+                                fontStyle: Tokens.font.icon.small
                             }
 
                             Text {
                                 Layout.fillWidth: true
-                                visible: !lbRow.rowWide
-                                text: `${I18n.t("Замеров")} ${root.fmt(lbRow.modelData.runs, 0)} · ${I18n.t("Загрузка")} ${root.fmt(lbRow.modelData.down_median)} · ${I18n.t("Пинг")} ${root.fmt(lbRow.modelData.ping_median)}`
-                                color: Colours.colours.onSurfaceVariant
-                                font: Tokens.font.label.small
+                                Layout.alignment: Qt.AlignVCenter
+                                text: (lbRow.modelData.name || lbRow.modelData.target_id || "—") + (lbRow.modelData.few_data ? " *" : "")
+                                color: Colours.colours.onSurface
+                                font: Tokens.font.body.small
                                 wrapMode: Text.Wrap
                             }
                         }
 
                         Text {
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 4.2
+                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4
                             horizontalAlignment: Text.AlignRight
                             text: root.fmt(lbRow.modelData.runs, 0)
                             color: Colours.colours.onSurfaceVariant
@@ -545,16 +609,7 @@ PageScroll {
                         }
 
                         Text {
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 4.2
-                            horizontalAlignment: Text.AlignRight
-                            text: root.fmt(lbRow.modelData.score_median)
-                            color: Colours.colours.primary
-                            font: Tokens.font.title.small
-                        }
-
-                        Text {
-                            visible: lbRow.rowWide
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 4.5
+                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6
                             horizontalAlignment: Text.AlignRight
                             text: root.fmt(lbRow.modelData.down_median)
                             color: Colours.colours.onSurface
@@ -562,39 +617,11 @@ PageScroll {
                         }
 
                         Text {
-                            visible: lbRow.rowWide
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 4.5
+                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.2
                             horizontalAlignment: Text.AlignRight
-                            text: root.fmt(lbRow.modelData.up_median)
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.label.medium
-                        }
-
-                        Text {
-                            visible: lbRow.rowWide
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 4.0
-                            horizontalAlignment: Text.AlignRight
-                            text: root.fmt(lbRow.modelData.ping_median)
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.label.medium
-                        }
-
-                        Text {
-                            visible: lbRow.rowWide
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 4.0
-                            horizontalAlignment: Text.AlignRight
-                            text: root.fmt(lbRow.modelData.jitter_median)
-                            color: Colours.colours.onSurfaceVariant
-                            font: Tokens.font.label.medium
-                        }
-
-                        Text {
-                            visible: lbRow.rowWide
-                            Layout.preferredWidth: Tokens.font.label.medium.pointSize * 3.4
-                            horizontalAlignment: Text.AlignRight
-                            text: root.fmt(lbRow.modelData.loss_median)
-                            color: Colours.colours.onSurfaceVariant
-                            font: Tokens.font.label.medium
+                            text: root.fmt(lbRow.modelData.score_median)
+                            color: Colours.colours.primary
+                            font: Tokens.font.title.small
                         }
                     }
                 }
@@ -608,25 +635,15 @@ PageScroll {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
 
-        SectionHeader { text: I18n.t("Лоб в лоб") }
-
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.small
-            Layout.bottomMargin: Tokens.spacing.extraSmall
-            text: I18n.t("Лоб в лоб — сравнение двух каналов")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
-            wrapMode: Text.Wrap
-        }
+        SectionHeader { text: I18n.t("Два провайдера против друг друга") }
 
         SegmentedList {
             SettingRow {
-                label: I18n.t("Канал A")
+                label: I18n.t("Первый")
                 first: true
 
                 CsComboBox {
-                    options: root.targetOptions
+                    options: root.providerOptions
                     value: App.h2hA
                     placeholder: I18n.t("Выберите канал")
                     onSelected: value => {
@@ -637,11 +654,11 @@ PageScroll {
             }
 
             SettingRow {
-                label: I18n.t("Канал B")
+                label: I18n.t("Второй")
                 last: true
 
                 CsComboBox {
-                    options: root.targetOptions
+                    options: root.providerOptions
                     value: App.h2hB
                     placeholder: I18n.t("Выберите канал")
                     onSelected: value => {
@@ -653,10 +670,22 @@ PageScroll {
         }
 
         Text {
-            visible: App.h2hA === "" || App.h2hB === "" || App.h2hA === App.h2hB
+            visible: App.h2hA === "" || App.h2hB === ""
             Layout.fillWidth: true
-            Layout.topMargin: Tokens.spacing.medium
-            text: I18n.t("Выберите два разных канала")
+            Layout.topMargin: Tokens.spacing.small
+            Layout.leftMargin: Tokens.padding.small
+            text: I18n.t("Выберите два разных провайдера")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.medium
+            wrapMode: Text.Wrap
+        }
+
+        Text {
+            visible: App.h2hA !== "" && App.h2hB !== "" && App.h2hA === App.h2hB
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.small
+            Layout.leftMargin: Tokens.padding.small
+            text: I18n.t("Выбран один и тот же провайдер — сравнивать нечего")
             color: Colours.colours.onSurfaceVariant
             font: Tokens.font.body.medium
             wrapMode: Text.Wrap
@@ -665,35 +694,49 @@ PageScroll {
         ColumnLayout {
             visible: !!(App.h2hA !== "" && App.h2hB !== "" && App.h2hA !== App.h2hB && App.h2h && App.h2h.metrics)
             Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.small
             spacing: Tokens.spacing.extraSmall
 
-            SectionHeader {
-                text: (App.h2h.a && App.h2h.a.name ? App.h2h.a.name : App.h2hA) + " vs " + (App.h2h.b && App.h2h.b.name ? App.h2h.b.name : App.h2hB)
-            }
-
-            Text {
-                Layout.fillWidth: true
-                Layout.leftMargin: Tokens.padding.small
-                text: `${I18n.t("Замеров")}: A ${root.fmt(App.h2h.a ? App.h2h.a.runs : 0, 0)}${App.h2h.a && App.h2h.a.few_data ? " *" : ""} · B ${root.fmt(App.h2h.b ? App.h2h.b.runs : 0, 0)}${App.h2h.b && App.h2h.b.few_data ? " *" : ""}`
-                color: Colours.colours.onSurfaceVariant
-                font: Tokens.font.body.small
-                wrapMode: Text.Wrap
-            }
-
-            // Wide header (plain labels, not a list row).
+            // Wide header with the real provider names and a separate unit column.
             RowLayout {
                 visible: !root.compactH2H
                 Layout.fillWidth: true
                 Layout.leftMargin: Tokens.padding.largeIncreased
                 Layout.rightMargin: Tokens.padding.largeIncreased
-                Layout.topMargin: Tokens.spacing.small
                 spacing: Tokens.spacing.small
 
-                Text { Layout.fillWidth: true; text: I18n.t("Сравнение"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-                Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: "A"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-                Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: "B"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-                Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: "Δ"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-                Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.2; horizontalAlignment: Text.AlignRight; text: I18n.t("Победитель"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+                Text { Layout.fillWidth: true; text: I18n.t("метрика"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+                Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.8; horizontalAlignment: Text.AlignLeft; text: I18n.t("ед."); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+                Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: (App.h2h.a && App.h2h.a.name) || App.h2hA; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+                Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: (App.h2h.b && App.h2h.b.name) || App.h2hB; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+
+                Text {
+                    id: deltaHeader
+                    Layout.preferredWidth: root.h2hValueWidth
+                    horizontalAlignment: Text.AlignRight
+                    text: I18n.t("разница")
+                    color: Colours.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
+                    wrapMode: Text.Wrap
+                    HoverHandler { id: deltaHeaderHover }
+                }
+
+                ToolTip {
+                    id: deltaTip
+                    visible: deltaHeaderHover.hovered
+                    delay: 450
+                    text: I18n.t("▲ — у первого больше, ▼ — меньше; зелёная — лучше для первого, красная — хуже; = — одинаково")
+                    background: Rectangle {
+                        color: Colours.colours.inverseSurface
+                        radius: Tokens.rounding.medium
+                    }
+                    contentItem: Text {
+                        text: deltaTip.text
+                        color: Colours.colours.inverseOnSurface
+                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
+                    }
+                }
             }
 
             SegmentedList {
@@ -722,9 +765,17 @@ PageScroll {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: root.metricLabels[metricRow.modelData.key] || metricRow.modelData.key
+                                text: root.metricLabel(metricRow.modelData.key)
                                 color: Colours.colours.onSurface
                                 font: Tokens.font.body.small
+                                wrapMode: Text.Wrap
+                            }
+
+                            Text {
+                                Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.8
+                                text: root.metricUnit(metricRow.modelData.key)
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
                                 wrapMode: Text.Wrap
                             }
 
@@ -734,34 +785,25 @@ PageScroll {
                                 text: root.fmt(metricRow.modelData.a)
                                 color: metricRow.modelData.winner === "a" ? Colours.colours.primary : Colours.colours.onSurface
                                 font: metricRow.modelData.winner === "a" ? Tokens.font.title.small : Tokens.font.label.medium
+                                wrapMode: Text.Wrap
                             }
 
                             Text {
                                 Layout.preferredWidth: root.h2hValueWidth
                                 horizontalAlignment: Text.AlignRight
                                 text: root.fmt(metricRow.modelData.b)
-                                color: metricRow.modelData.winner === "b" ? Colours.colours.tertiary : Colours.colours.onSurface
+                                color: metricRow.modelData.winner === "b" ? Colours.colours.primary : Colours.colours.onSurface
                                 font: metricRow.modelData.winner === "b" ? Tokens.font.title.small : Tokens.font.label.medium
+                                wrapMode: Text.Wrap
                             }
 
                             Text {
                                 Layout.preferredWidth: root.h2hValueWidth
                                 horizontalAlignment: Text.AlignRight
-                                text: root.fmtSigned(metricRow.modelData.delta)
-                                color: metricRow.modelData.winner === "a" ? Colours.colours.primary
-                                     : metricRow.modelData.winner === "b" ? Colours.colours.tertiary
-                                     : Colours.colours.onSurfaceVariant
+                                text: root.deltaText(metricRow.modelData)
+                                color: root.deltaColor(metricRow.modelData)
                                 font: Tokens.font.label.medium
-                            }
-
-                            Text {
-                                Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.2
-                                horizontalAlignment: Text.AlignRight
-                                text: metricRow.modelData.winner === "a" ? "A" : metricRow.modelData.winner === "b" ? "B" : "="
-                                color: metricRow.modelData.winner === "a" ? Colours.colours.primary
-                                     : metricRow.modelData.winner === "b" ? Colours.colours.tertiary
-                                     : Colours.colours.onSurfaceVariant
-                                font: Tokens.font.label.medium
+                                wrapMode: Text.Wrap
                             }
                         }
 
@@ -777,12 +819,24 @@ PageScroll {
                             anchors.rightMargin: Tokens.padding.largeIncreased
                             spacing: Tokens.spacing.extraSmall
 
-                            Text {
+                            RowLayout {
                                 Layout.fillWidth: true
-                                text: root.metricLabels[metricRow.modelData.key] || metricRow.modelData.key
-                                color: Colours.colours.onSurface
-                                font: Tokens.font.body.small
-                                wrapMode: Text.Wrap
+                                spacing: Tokens.spacing.small
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.metricLabel(metricRow.modelData.key)
+                                    color: Colours.colours.onSurface
+                                    font: Tokens.font.body.small
+                                    wrapMode: Text.Wrap
+                                }
+
+                                Text {
+                                    text: root.metricUnit(metricRow.modelData.key)
+                                    color: Colours.colours.onSurfaceVariant
+                                    font: Tokens.font.label.small
+                                    wrapMode: Text.Wrap
+                                }
                             }
 
                             RowLayout {
@@ -792,12 +846,20 @@ PageScroll {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 0
-                                    Text { text: "A"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: (App.h2h.a && App.h2h.a.name) || App.h2hA
+                                        color: Colours.colours.onSurfaceVariant
+                                        font: Tokens.font.label.small
+                                        wrapMode: Text.Wrap
+                                    }
+
                                     Text {
                                         Layout.fillWidth: true
                                         text: root.fmt(metricRow.modelData.a)
                                         color: metricRow.modelData.winner === "a" ? Colours.colours.primary : Colours.colours.onSurface
-                                        font: Tokens.font.label.medium
+                                        font: metricRow.modelData.winner === "a" ? Tokens.font.title.small : Tokens.font.label.medium
                                         wrapMode: Text.Wrap
                                     }
                                 }
@@ -805,12 +867,20 @@ PageScroll {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 0
-                                    Text { text: "B"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: (App.h2h.b && App.h2h.b.name) || App.h2hB
+                                        color: Colours.colours.onSurfaceVariant
+                                        font: Tokens.font.label.small
+                                        wrapMode: Text.Wrap
+                                    }
+
                                     Text {
                                         Layout.fillWidth: true
                                         text: root.fmt(metricRow.modelData.b)
-                                        color: metricRow.modelData.winner === "b" ? Colours.colours.tertiary : Colours.colours.onSurface
-                                        font: Tokens.font.label.medium
+                                        color: metricRow.modelData.winner === "b" ? Colours.colours.primary : Colours.colours.onSurface
+                                        font: metricRow.modelData.winner === "b" ? Tokens.font.title.small : Tokens.font.label.medium
                                         wrapMode: Text.Wrap
                                     }
                                 }
@@ -818,29 +888,21 @@ PageScroll {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 0
-                                    Text { text: "Δ"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+
                                     Text {
                                         Layout.fillWidth: true
-                                        text: root.fmtSigned(metricRow.modelData.delta)
-                                        color: metricRow.modelData.winner === "a" ? Colours.colours.primary
-                                             : metricRow.modelData.winner === "b" ? Colours.colours.tertiary
-                                             : Colours.colours.onSurfaceVariant
-                                        font: Tokens.font.label.medium
+                                        text: I18n.t("разница")
+                                        color: Colours.colours.onSurfaceVariant
+                                        font: Tokens.font.label.small
                                         wrapMode: Text.Wrap
                                     }
-                                }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 0
-                                    Text { text: I18n.t("Победитель"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
                                     Text {
                                         Layout.fillWidth: true
-                                        text: metricRow.modelData.winner === "a" ? "A" : metricRow.modelData.winner === "b" ? "B" : "="
-                                        color: metricRow.modelData.winner === "a" ? Colours.colours.primary
-                                             : metricRow.modelData.winner === "b" ? Colours.colours.tertiary
-                                             : Colours.colours.onSurfaceVariant
+                                        text: root.deltaText(metricRow.modelData)
+                                        color: root.deltaColor(metricRow.modelData)
                                         font: Tokens.font.label.medium
+                                        wrapMode: Text.Wrap
                                     }
                                 }
                             }
@@ -849,86 +911,46 @@ PageScroll {
                 }
             }
 
+            // Paired-day score.
             Text {
-                visible: !!((App.h2h.a && App.h2h.a.few_data) || (App.h2h.b && App.h2h.b.few_data))
+                visible: !!(App.h2h.paired && App.h2h.paired.days > 0)
                 Layout.fillWidth: true
+                Layout.topMargin: Tokens.spacing.medium
                 Layout.leftMargin: Tokens.padding.small
-                text: "* — " + I18n.t("Мало данных") + " (< 3 " + I18n.t("Замеров") + ")"
-                color: Colours.colours.onSurfaceVariant
-                font: Tokens.font.label.small
+                text: root.h2hPairedScoreText()
+                color: Colours.colours.onSurface
+                font: Tokens.font.title.small
                 wrapMode: Text.Wrap
             }
 
-            SectionHeader {
-                text: I18n.t("Сравнение по дням")
-                Layout.topMargin: Tokens.spacing.large
-            }
-
-            SegmentedList {
-                Repeater {
-                    model: [
-                        { label: I18n.t("Дней с обоими каналами"), value: root.fmt(App.h2h.paired ? App.h2h.paired.days : 0, 0) },
-                        { label: I18n.t("Дней A"), value: root.fmt(App.h2h.paired ? App.h2h.paired.a_days : 0, 0) },
-                        { label: I18n.t("Дней B"), value: root.fmt(App.h2h.paired ? App.h2h.paired.b_days : 0, 0) },
-                        { label: I18n.t("Ничьих"), value: root.fmt(App.h2h.paired ? App.h2h.paired.tie_days : 0, 0) },
-                        { label: I18n.t("Медианная разница"), value: root.fmtSigned(App.h2h.paired ? App.h2h.paired.median_delta : null) }
-                    ]
-
-                    delegate: ConnectedRect {
-                        id: pairRow
-
-                        required property var modelData
-                        required property int index
-                        readonly property int count: 5
-
-                        first: pairRow.index === 0
-                        last: pairRow.index === pairRow.count - 1
-                        implicitHeight: pairLayout.implicitHeight + Tokens.padding.medium * 2
-
-                        RowLayout {
-                            id: pairLayout
-                            anchors.fill: parent
-                            anchors.leftMargin: Tokens.padding.largeIncreased
-                            anchors.rightMargin: Tokens.padding.largeIncreased
-                            anchors.topMargin: Tokens.padding.medium
-                            anchors.bottomMargin: Tokens.padding.medium
-                            spacing: Tokens.spacing.medium
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: pairRow.modelData.label
-                                color: Colours.colours.onSurfaceVariant
-                                font: Tokens.font.body.small
-                                wrapMode: Text.Wrap
-                            }
-
-                            Text {
-                                text: pairRow.modelData.value
-                                color: Colours.colours.onSurface
-                                font: Tokens.font.title.small
-                            }
-                        }
-                    }
-                }
-            }
-
             Text {
-                visible: !!(App.h2h.paired && App.h2h.paired.days === 0)
+                visible: !!(App.h2h.paired && App.h2h.paired.days > 0)
                 Layout.fillWidth: true
                 Layout.leftMargin: Tokens.padding.small
-                text: I18n.t("Нет общих дней для парного сравнения")
+                text: root.h2hPairedDetail()
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
                 wrapMode: Text.Wrap
             }
 
             Text {
-                visible: !!(App.h2h.paired && App.h2h.paired.few_data && App.h2h.paired.days > 0)
+                visible: !!(App.h2h.paired && App.h2h.paired.days === 0)
+                Layout.fillWidth: true
+                Layout.topMargin: Tokens.spacing.medium
+                Layout.leftMargin: Tokens.padding.small
+                text: I18n.t("Парных дней нет: каналы замерялись в разные даты.")
+                color: Colours.colours.onSurface
+                font: Tokens.font.title.small
+                wrapMode: Text.Wrap
+            }
+
+            Text {
+                visible: !!(App.h2h.paired && App.h2h.paired.days === 0)
                 Layout.fillWidth: true
                 Layout.leftMargin: Tokens.padding.small
-                text: "* — " + I18n.t("Мало данных") + " (< 3 " + I18n.t("Замеров") + ")"
+                text: I18n.t("Счёт по дням не считается, сравнивайте медианы выше.")
                 color: Colours.colours.onSurfaceVariant
-                font: Tokens.font.label.small
+                font: Tokens.font.body.small
                 wrapMode: Text.Wrap
             }
         }
@@ -952,17 +974,7 @@ PageScroll {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
 
-        SectionHeader { text: I18n.t("Профиль провайдера") }
-
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.small
-            Layout.bottomMargin: Tokens.spacing.extraSmall
-            text: I18n.t("Медианы, история и ошибки одного канала")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
-            wrapMode: Text.Wrap
-        }
+        SectionHeader { text: I18n.t("Один канал: как он держится") }
 
         SegmentedList {
             SettingRow {
@@ -971,7 +983,7 @@ PageScroll {
                 last: true
 
                 CsComboBox {
-                    options: root.targetOptions
+                    options: root.providerOptions
                     value: App.profileId
                     placeholder: I18n.t("Выберите канал")
                     onSelected: value => {
@@ -985,8 +997,9 @@ PageScroll {
         Text {
             visible: App.profileId === "" || !App.profile || Object.keys(App.profile).length === 0
             Layout.fillWidth: true
-            Layout.topMargin: Tokens.spacing.medium
-            text: I18n.t("Выберите канал") + " · " + I18n.t("Успешных замеров пока нет")
+            Layout.topMargin: Tokens.spacing.small
+            Layout.leftMargin: Tokens.padding.small
+            text: I18n.t("Выберите канал")
             color: Colours.colours.onSurfaceVariant
             font: Tokens.font.body.medium
             wrapMode: Text.Wrap
@@ -997,6 +1010,17 @@ PageScroll {
             Layout.fillWidth: true
             spacing: Tokens.spacing.medium
 
+            Text {
+                visible: root.providerNote() !== ""
+                Layout.fillWidth: true
+                Layout.leftMargin: Tokens.padding.small
+                Layout.topMargin: Tokens.spacing.small
+                text: root.providerNote()
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+                wrapMode: Text.Wrap
+            }
+
             GridLayout {
                 Layout.fillWidth: true
                 columns: root.kpiColumns
@@ -1005,115 +1029,40 @@ PageScroll {
 
                 KpiCard {
                     accent: true
-                    label: I18n.t("Оценка")
+                    label: I18n.t("Балл")
                     value: root.fmt(App.profile.metrics ? App.profile.metrics.score : null)
-                    hint: (App.profile.name || App.profileId) + (App.profile.few_data ? " *" : "")
-                }
-
-                KpiCard {
-                    label: I18n.t("Загрузка")
-                    value: root.fmt(App.profile.metrics ? App.profile.metrics.down : null) + " " + I18n.t("Мбит/с")
-                }
-
-                KpiCard {
-                    label: I18n.t("Отдача")
-                    value: root.fmt(App.profile.metrics ? App.profile.metrics.up : null) + " " + I18n.t("Мбит/с")
+                    hint: App.profile.few_data
+                        ? I18n.t("мало замеров: меньше {n}").replace("{n}", "3")
+                        : I18n.t("медиана за год")
                 }
 
                 KpiCard {
                     label: I18n.t("Пинг")
-                    value: root.fmt(App.profile.metrics ? App.profile.metrics.ping : null) + " " + I18n.t("мс")
+                    value: root.fmt(App.profile.metrics ? App.profile.metrics.ping : null)
+                    hint: I18n.t("мс")
+                }
+
+                KpiCard {
+                    label: I18n.t("Скорость ↓")
+                    value: root.fmt(App.profile.metrics ? App.profile.metrics.down : null)
+                    hint: I18n.t("Мбит/с")
+                }
+
+                KpiCard {
+                    label: I18n.t("Скорость ↑")
+                    value: root.fmt(App.profile.metrics ? App.profile.metrics.up : null)
+                    hint: I18n.t("Мбит/с")
                 }
 
                 KpiCard {
                     label: I18n.t("Замеров")
                     value: root.fmt(App.profile.runs, 0)
-                    hint: App.profile.few_data ? "* " + I18n.t("Мало данных") : ""
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
-
-                SectionHeader { text: (App.profile.name || App.profileId) + (App.profile.few_data ? " *" : "") }
-
-                Text {
-                    visible: (App.profile.total || 0) === 0
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Tokens.padding.small
-                    text: I18n.t("Замеров по этому каналу нет.")
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
-                }
-
-                SegmentedList {
-                    visible: (App.profile.total || 0) > 0
-
-                    Repeater {
-                        model: [
-                            { label: I18n.t("Лучший день"), value: root.fmtDay(App.profile.best_day), hint: App.profile.best_score !== null && App.profile.best_score !== undefined ? I18n.t("Оценка") + " " + root.fmt(App.profile.best_score) : "" },
-                            { label: I18n.t("Дней с замерами"), value: root.fmt(App.profile.days_with_runs, 0), hint: "" },
-                            { label: I18n.t("Успешных"), value: root.fmt(App.profile.ok_runs, 0), hint: "" },
-                            { label: I18n.t("Ошибок"), value: root.fmt(App.profile.error_runs, 0), hint: "" }
-                        ]
-
-                        delegate: ConnectedRect {
-                            id: profRow
-
-                            required property var modelData
-                            required property int index
-                            readonly property int count: 4
-
-                            first: profRow.index === 0
-                            last: profRow.index === profRow.count - 1
-                            implicitHeight: profLayout.implicitHeight + Tokens.padding.medium * 2
-
-                            RowLayout {
-                                id: profLayout
-                                anchors.fill: parent
-                                anchors.leftMargin: Tokens.padding.largeIncreased
-                                anchors.rightMargin: Tokens.padding.largeIncreased
-                                anchors.topMargin: Tokens.padding.medium
-                                anchors.bottomMargin: Tokens.padding.medium
-                                spacing: Tokens.spacing.medium
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: profRow.modelData.label
-                                    color: Colours.colours.onSurfaceVariant
-                                    font: Tokens.font.body.small
-                                    wrapMode: Text.Wrap
-                                }
-
-                                ColumnLayout {
-                                    spacing: 0
-
-                                    Text {
-                                        Layout.alignment: Qt.AlignRight
-                                        text: profRow.modelData.value
-                                        color: Colours.colours.onSurface
-                                        font: Tokens.font.body.small
-                                    }
-
-                                    Text {
-                                        Layout.alignment: Qt.AlignRight
-                                        visible: profRow.modelData.hint !== ""
-                                        text: profRow.modelData.hint
-                                        color: Colours.colours.onSurfaceVariant
-                                        font: Tokens.font.label.small
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    hint: I18n.t("{n} дн. с замерами").replace("{n}", root.fmt(App.profile.days_with_runs, 0))
                 }
             }
 
             Card {
-                title: I18n.t("Тепловая карта года")
-                subtitle: App.profile.name || App.profileId
+                title: I18n.t("История по дням: медиана балла за день")
 
                 Heatmap {
                     Layout.fillWidth: true
@@ -1121,13 +1070,12 @@ PageScroll {
                     cells: (App.profileYear && App.profileYear.cells) || []
                     bounds: (App.profileYear && App.profileYear.bounds) || []
                     selectedDay: App.selectedDay
-                    onDayClicked: day => App.loadDay(day)
+                    onDayClicked: day => App.loadDay(App.selectedDay === day ? "" : day)
                 }
             }
 
             Card {
-                title: I18n.t("Тепловая карта провайдера")
-                subtitle: I18n.t("Активность по часам")
+                title: I18n.t("Часы × дни недели: медиана балла")
 
                 Heatmap {
                     Layout.fillWidth: true
@@ -1137,28 +1085,12 @@ PageScroll {
                 }
             }
 
-            ColumnLayout {
+            DayDetail {
                 visible: App.selectedDay !== ""
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
-
-                SectionHeader { text: I18n.t("Подробности дня") }
-
-                Text {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Tokens.padding.small
-                    Layout.bottomMargin: Tokens.spacing.extraSmall
-                    text: root.fmtDay(App.selectedDay)
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
-                }
-
-                DayDetail {
-                    day: App.selectedDay
-                    detail: App.dayDetail || ({})
-                    runs: App.dayRuns || []
-                }
+                day: App.selectedDay
+                detail: App.dayDetail || ({})
+                runs: App.dayRuns || []
+                onClosed: App.loadDay("")
             }
         }
     }
