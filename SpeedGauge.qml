@@ -32,6 +32,8 @@ Item {
     readonly property string hudPath: Quickshell.env("VPN_BENCH_HUD") || ""
     property bool _dirty: false
     property int _hudFrames: 0
+    property real _lastFrameAt: 0
+    property real _worstFrameMs: 0
 
     implicitHeight: Math.round(Tokens.font.body.medium.pointSize * 15.5)
     implicitWidth: Tokens.font.body.medium.pointSize * 30
@@ -62,8 +64,13 @@ Item {
         repeat: false
         onTriggered: {
             root._dirty = false;
-            if (root.active)
+            if (root.active) {
+                const now = Date.now();
+                if (root._lastFrameAt > 0)
+                    root._worstFrameMs = Math.max(root._worstFrameMs, now - root._lastFrameAt);
+                root._lastFrameAt = now;
                 root._hudFrames++;
+            }
             canvas.requestPaint();
         }
     }
@@ -76,8 +83,12 @@ Item {
         onTriggered: {
             if (root.hudPath === "")
                 return;
-            const line = `caelestia-vpn-bench-2 gauge fps_cap=${root.fpsCap} active=${root.active} frames=${root._hudFrames}`;
+            const fps = root._hudFrames / 2;
+            const worst = root._worstFrameMs;
+            const line = `${fps.toFixed(0)} fps, худший кадр ${worst.toFixed(1)} мс`;
             root._hudFrames = 0;
+            root._worstFrameMs = 0;
+            root._lastFrameAt = 0;
             Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" >> \"$2\"", "hud", line, root.hudPath]);
         }
     }

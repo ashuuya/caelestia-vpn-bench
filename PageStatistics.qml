@@ -1026,8 +1026,9 @@ PageScroll {
                 }
 
                 KpiCard {
-                    label: I18n.t("Джиттер")
-                    value: root.fmt(App.profile.metrics ? App.profile.metrics.jitter : null) + " " + I18n.t("мс")
+                    label: I18n.t("Замеров")
+                    value: root.fmt(App.profile.runs, 0)
+                    hint: App.profile.few_data ? "* " + I18n.t("Мало данных") : ""
                 }
             }
 

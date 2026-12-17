@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(caelestia-vpn-bench VERSION 0.1.6 LANGUAGES CXX)
+project(caelestia-vpn-bench VERSION 0.1.7 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 17)
@@ -29,7 +29,7 @@ install(TARGETS caelestia-vpn-bench-2d caelestia-vpn-bench-2ctl DESTINATION ${CM
 
 file(GLOB APP_QML CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.qml")
 configure_file(Version.qml.in ${CMAKE_CURRENT_BINARY_DIR}/Version.qml @ONLY)
-install(FILES ${APP_QML} ${CMAKE_CURRENT_BINARY_DIR}/Version.qml README.md LICENSE qmldir
+install(FILES ${APP_QML} ${CMAKE_CURRENT_BINARY_DIR}/Version.qml README.md LICENSE qmldir i18n_ru_en.js
     DESTINATION share/caelestia-vpn-bench-2)
 
 install(FILES

@@ -6,12 +6,13 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import "i18n_ru_en.js" as Legacy
 
 Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.1.6"
+    property string appVersion: "0.1.7"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
@@ -241,7 +242,16 @@ Singleton {
         if (!root.english || text === undefined || text === null)
             return text === undefined || text === null ? "" : String(text);
         const s = String(text);
-        return root.en.hasOwnProperty(s) ? root.en[s] : s;
+        if (root.en.hasOwnProperty(s))
+            return root.en[s];
+        if (Legacy.exact.hasOwnProperty(s))
+            return Legacy.exact[s];
+        let out = s;
+        for (const pair of Legacy.rules) {
+            if (out.indexOf(pair[0]) !== -1)
+                out = out.split(pair[0]).join(pair[1]);
+        }
+        return out;
     }
 
     function setLanguage(code) {
