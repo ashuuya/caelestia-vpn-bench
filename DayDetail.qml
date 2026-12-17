@@ -53,7 +53,7 @@ ColumnLayout {
     }
 
     ColumnLayout {
-        visible: root.day !== "" && root.detail && Object.keys(root.detail).length > 0
+        visible: root.day !== "" && !!root.detail && Object.keys(root.detail).length > 0
         Layout.fillWidth: true
         spacing: Tokens.spacing.medium
 

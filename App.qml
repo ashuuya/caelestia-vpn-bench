@@ -13,6 +13,8 @@ Singleton {
 
     property bool connected: Backend.connected
     property string version: ""
+    property string daemonVersion: ""
+    property bool _restartingDaemon: false
     property var targets: []
     property var snapshot: ({})
     property string activeSummary: ""
@@ -120,6 +122,12 @@ Singleton {
     }
 
     Timer {
+        id: daemonRestartTimer
+        interval: 6000
+        onTriggered: root._restartingDaemon = false
+    }
+
+    Timer {
         interval: 12000
         repeat: true
         running: Backend.connected && !root.running
@@ -219,8 +227,16 @@ Singleton {
             }
             if (initial)
                 root.runError = "";
-            root.version = String(r.version ?? root.version);
-            I18n.appVersion = root.version;
+            const dv = String(r.version ?? "");
+            root.daemonVersion = dv;
+            root.version = I18n.appVersion;
+            if (dv !== "" && dv !== I18n.appVersion && !root._restartingDaemon) {
+                root._restartingDaemon = true;
+                daemonRestartTimer.restart();
+                Backend.request("shutdown", {}, function() {});
+            } else if (dv === I18n.appVersion) {
+                root._restartingDaemon = false;
+            }
             root.targets = (r.targets || []).map(root._normTarget);
             root.snapshot = r.snapshot || ({});
             root.activeSummary = String(r.active_summary ?? "");

@@ -282,6 +282,14 @@ private:
             }
             m_engine.requestCancel();
             reply(sock, id, QJsonObject{{"cancelled", true}});
+        } else if (method == "shutdown") {
+            reply(sock, id, QJsonObject{{"shutting", true}});
+            m_signalQuit = true;
+            if (m_engine.isBusy()) {
+                m_engine.requestCancel();
+            } else {
+                QTimer::singleShot(0, QCoreApplication::instance(), &QCoreApplication::quit);
+            }
         } else if (method == "clear") {
             clearLastReport();
             reply(sock, id, QJsonObject{{"cleared", true}});

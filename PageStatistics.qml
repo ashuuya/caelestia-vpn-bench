@@ -663,7 +663,7 @@ PageScroll {
         }
 
         ColumnLayout {
-            visible: App.h2hA !== "" && App.h2hB !== "" && App.h2hA !== App.h2hB && App.h2h && App.h2h.metrics
+            visible: !!(App.h2hA !== "" && App.h2hB !== "" && App.h2hA !== App.h2hB && App.h2h && App.h2h.metrics)
             Layout.fillWidth: true
             spacing: Tokens.spacing.extraSmall
 
@@ -993,7 +993,7 @@ PageScroll {
         }
 
         ColumnLayout {
-            visible: App.profileId !== "" && App.profile && Object.keys(App.profile).length > 0
+            visible: App.profileId !== "" && !!App.profile && Object.keys(App.profile).length > 0
             Layout.fillWidth: true
             spacing: Tokens.spacing.medium
 

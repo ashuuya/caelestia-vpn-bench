@@ -11,7 +11,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string daemonCommand: Quickshell.env("CAELESTIA_VPN_BENCH_DAEMON") || "caelestia-vpn-bench-2d"
+    readonly property string daemonCommand: Quickshell.env("CAELESTIA_VPN_BENCH_DAEMON") || `${Quickshell.env("HOME")}/.local/bin/caelestia-vpn-bench-2d`
     readonly property string socketPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/" + Quickshell.env("UID")}/caelestia-vpn-bench-2/daemon.sock`
 
     property bool connected: false

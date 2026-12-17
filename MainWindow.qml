@@ -84,25 +84,27 @@ FloatingWindow {
         onSelected: id => App.page = id
     }
 
-    // Close button in its own blob cutout, as in the Caelestia settings window.
+    // Close button in its own blob cutout, as in the Caelestia Nexus window.
     BlobRect {
         id: closeBlob
 
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: Tokens.padding.extraSmall
+        anchors.margins: 0
         group: blobGroup
         opacity: win.blobColour.a
         radius: Tokens.rounding.medium
-        implicitWidth: closeButton.implicitWidth + Tokens.padding.small * 2
-        implicitHeight: closeButton.implicitHeight + Tokens.padding.small
+        implicitWidth: closeButton.implicitWidth + Tokens.padding.extraSmall * 2
+        implicitHeight: closeButton.implicitHeight + Tokens.padding.extraSmall
     }
 
     Item {
         id: closeButton
 
         anchors.centerIn: closeBlob
-        implicitWidth: closeIcon.implicitHeight + Tokens.padding.small * 2
+        readonly property real iconPadding: Tokens.padding.extraSmall / 2
+        readonly property real naturalSize: closeIcon.implicitHeight + iconPadding * 2
+        implicitWidth: naturalSize % 2 === 0 ? naturalSize : naturalSize + 1
         implicitHeight: implicitWidth
 
         CsStateLayer {
