@@ -526,11 +526,15 @@ Singleton {
             return;
         }
         root.switching = true;
+        root.runError = "";
+        const bestName = root.best && root.best.display_name ? String(root.best.display_name) : "";
+        root.progressText = I18n.t("Переключение сети на") + (bestName !== "" ? " «" + bestName + "»…" : "…");
         Backend.request("switchBest", {
             preset: root.settings.score_preset,
             mode: root.settings.target_mode
         }, function(r, err) {
             root.switching = false;
+            root.progressText = "";
             if (!r) {
                 root.showToast(err || I18n.t("Нечего применять"), true);
                 return;

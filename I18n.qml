@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.1.8"
+    property string appVersion: "0.1.9"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
@@ -29,6 +29,7 @@ Singleton {
         "Режим": "Mode",
         "Режим замера": "Benchmark mode",
         "Ход замера": "Progress",
+        "Переключение VPN": "Switching VPN",
         "Результаты": "Results",
         "Свернуть": "Collapse",
         "Развернуть": "Expand",

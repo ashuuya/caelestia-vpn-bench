@@ -5,6 +5,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import Quickshell
 import Caelestia.Blobs
 import Caelestia.Config
@@ -51,6 +52,12 @@ FloatingWindow {
         sequence: "Ctrl+Q"
         context: Qt.WindowShortcut
         onActivated: win.quitRequested()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+R"
+        context: Qt.WindowShortcut
+        onActivated: App.refreshEnvironment()
     }
 
     BlobGroup {
@@ -158,7 +165,7 @@ FloatingWindow {
                     text: win.pageTitle
                     color: Colours.colours.onSurface
                     font: Tokens.font.title.large
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                 }
 
                 Text {
@@ -167,6 +174,34 @@ FloatingWindow {
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
+                }
+            }
+
+            CsButton {
+                id: refreshButton
+
+                Layout.alignment: Qt.AlignVCenter
+                icon: "refresh"
+                flat: true
+                enabled: !App.running && !App.switching
+                onClicked: App.refreshEnvironment()
+
+                ToolTip {
+                    id: refreshTip
+
+                    visible: refreshButton.hovered && refreshButton.enabled
+                    delay: 450
+                    text: I18n.t("Обновить список VPN-профилей и состояние сети (Ctrl+R)")
+                    background: Rectangle {
+                        color: Colours.colours.inverseSurface
+                        radius: Tokens.rounding.medium
+                    }
+                    contentItem: Text {
+                        text: refreshTip.text
+                        color: Colours.colours.inverseOnSurface
+                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
+                    }
                 }
             }
         }
