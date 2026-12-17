@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Settings page: Caelestia Nexus segmented lists (2 px apart connected rows).
+// Settings page: Caelestia Nexus segmented lists (2 px apart connected rows),
+// grouped and worded like the original preferences page.
 
 import QtQuick
 import QtQuick.Layouts
@@ -11,125 +12,205 @@ PageScroll {
 
     property bool confirmClear: false
 
+    readonly property bool busy: App.running || App.switching
+    readonly property string ver: App.version !== "" ? App.version : I18n.appVersion
+    readonly property string presetHint: {
+        if (App.settings.score_preset === "latency")
+            return I18n.t("50% Пинг · 15% TTFB · 20% Стабильность · 15% Download");
+        if (App.settings.score_preset === "throughput")
+            return I18n.t("70% Download · 15% Upload · 15% Пинг");
+        return I18n.t("45% Download · 25% Пинг · 10% TTFB · 10% Upload · 10% Стабильность");
+    }
     readonly property var presetOptions: [
-        { value: "balanced", text: I18n.t("Сбалансированный") },
-        { value: "latency", text: I18n.t("Задержка") },
-        { value: "throughput", text: I18n.t("Пропускная способность") }
+        { value: "balanced", text: I18n.t("Баланс (рекомендуется)") },
+        { value: "latency", text: I18n.t("Минимум пинга и отклик") },
+        { value: "throughput", text: I18n.t("Максимум скорости") }
     ]
     readonly property var modeOptions: [
-        { value: "selective", text: I18n.t("Выборочный") },
-        { value: "full", text: I18n.t("Полный") }
+        { value: "selective", text: I18n.t("Selective (повседневный)") },
+        { value: "full", text: I18n.t("Full (весь трафик)") }
     ]
     readonly property var durationOptions: [
-        { value: "standard", text: I18n.t("Стандартный") },
-        { value: "fast", text: I18n.t("Быстрый") }
+        { value: "standard", text: I18n.t("Стандартный (прогрев + 5 с замера)") },
+        { value: "fast", text: I18n.t("Быстрый (прогрев + 3.2 с замера)") }
     ]
     readonly property var directOptions: [
-        { value: "yandex_ru", text: I18n.t("Яндекс (Россия)") },
-        { value: "eu_unified", text: I18n.t("Единый ЕС") }
+        { value: "yandex_ru", text: I18n.t("Тариф РФ (Яндекс CDN — ближайший региональный узел)") },
+        { value: "eu_unified", text: I18n.t("Зарубежный узел (Clouvider EU — прямое сравнение с Европой)") }
     ]
     readonly property var langOptions: [
         { value: "ru", text: I18n.t("Русский") },
         { value: "en", text: I18n.t("English") }
     ]
 
+    // --- Auto-select and VPN switching --------------------------------------
     ColumnLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
 
-        SectionHeader { text: I18n.t("Замер") }
+        SectionHeader { text: I18n.t("Автовыбор и переключение VPN") }
+
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.small
+            Layout.bottomMargin: Tokens.spacing.extraSmall
+            text: I18n.t("Управление тем, как утилита выбирает и включает лучший туннель.")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+            wrapMode: Text.Wrap
+        }
 
         SegmentedList {
             SettingRow {
-                label: I18n.t("Включить лучший после замера")
-                description: I18n.t("Автолучший")
-                interactive: !App.running
+                label: I18n.t("Сразу включать лучший VPN после замера")
+                description: I18n.t("Если выключено — утилита возвращает ровно то подключение (или режим Без VPN), что было активно до старта")
+                interactive: !root.busy
                 first: true
                 onClicked: {
-                    if (!App.running)
+                    if (!root.busy)
                         App.updateSetting("auto_apply_best", !App.settings.auto_apply_best);
                 }
 
                 CsSwitch {
                     checked: App.settings.auto_apply_best
-                    enabled: !App.running
-                    onToggled: value => App.updateSetting("auto_apply_best", value)
+                    enabled: !root.busy
+                    onToggled: value => {
+                        if (!root.busy && App.settings.auto_apply_best !== value)
+                            App.updateSetting("auto_apply_best", value);
+                    }
                 }
             }
 
             SettingRow {
-                label: I18n.t("Тип маршрутизации")
+                label: I18n.t("Целевой режим при включении VPN")
+                description: I18n.t("Синхронизирует и живой системный туннель, и выбранную карточку в меню Caelestia Shell")
 
                 CsComboBox {
                     options: root.modeOptions
                     value: App.settings.target_mode
-                    enabled: !App.running
+                    enabled: !root.busy
                     onSelected: value => App.updateSetting("target_mode", value)
                 }
             }
 
             SettingRow {
-                label: I18n.t("Пресет оценки")
+                label: I18n.t("Критерий определения лучшего VPN")
+                description: root.presetHint
 
                 CsComboBox {
                     options: root.presetOptions
                     value: App.settings.score_preset
-                    enabled: !App.running
+                    enabled: !root.busy
                     onSelected: value => App.updateSetting("score_preset", value)
                 }
             }
 
             SettingRow {
-                label: I18n.t("Длительность замера")
-                description: I18n.t("Быстрый режим сокращает прогрев и окно измерения.")
-
-                CsComboBox {
-                    options: root.durationOptions
-                    value: App.settings.duration_mode
-                    enabled: !App.running
-                    onSelected: value => App.updateSetting("duration_mode", value)
-                }
-            }
-
-            SettingRow {
-                label: I18n.t("Прямой узел")
+                label: I18n.t("Сохранить параметры переключения")
+                description: I18n.t("Записывает эту группу в settings.json сразу, не дожидаясь выхода")
                 last: true
 
-                CsComboBox {
-                    options: root.directOptions
-                    value: App.settings.direct_mode
-                    enabled: !App.running
-                    onSelected: value => App.updateSetting("direct_mode", value)
+                CsButton {
+                    text: I18n.t("Сохранить")
+                    icon: "save"
+                    tonal: true
+                    enabled: !root.busy && !App.settingsBusy
+                    onClicked: App.saveSettingsGroup("switch")
                 }
             }
         }
     }
 
+    // --- Measurement parameters ---------------------------------------------
     ColumnLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
 
-        RowLayout {
+        SectionHeader { text: I18n.t("Параметры измерения скорости и пинга") }
+
+        Text {
             Layout.fillWidth: true
-            spacing: Tokens.spacing.small
+            Layout.leftMargin: Tokens.padding.small
+            Layout.bottomMargin: Tokens.spacing.extraSmall
+            text: I18n.t("На время замера выбранные VPN-туннели поочерёдно поднимаются в режиме Full (по 1 разу на сервер без дублирования пар Selective/Full), после чего исходное состояние сети восстанавливается автоматически.")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+            wrapMode: Text.Wrap
+        }
 
-            SectionHeader {
-                Layout.fillWidth: true
-                text: I18n.t("Каналы")
+        SegmentedList {
+            SettingRow {
+                label: I18n.t("Длительность фаз Download и Upload")
+                description: I18n.t("12 потоков DL и 10 потоков UL с отсечкой прогрева TCP Slow-Start после TLS-рукопожатия")
+                first: true
+
+                CsComboBox {
+                    options: root.durationOptions
+                    value: App.settings.duration_mode
+                    enabled: !root.busy
+                    onSelected: value => App.updateSetting("duration_mode", value)
+                }
+            }
+
+            SettingRow {
+                label: I18n.t("Узел замера прямого канала (Без VPN · enp34s0)")
+                description: I18n.t("По умолчанию берёт ближайший региональный узел Яндекс CDN для честной проверки тарифа провайдера")
+
+                CsComboBox {
+                    options: root.directOptions
+                    value: App.settings.direct_mode
+                    enabled: !root.busy
+                    onSelected: value => App.updateSetting("direct_mode", value)
+                }
+            }
+
+            SettingRow {
+                label: I18n.t("Сохранить параметры замера")
+                description: I18n.t("Записывает длительность фаз и узел прямого канала в settings.json")
+                last: true
+
+                CsButton {
+                    text: I18n.t("Сохранить")
+                    icon: "save"
+                    tonal: true
+                    enabled: !root.busy && !App.settingsBusy
+                    onClicked: App.saveSettingsGroup("engine")
+                }
+            }
+        }
+    }
+
+    // --- Channels ------------------------------------------------------------
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.extraSmall
+
+        SectionHeader { text: I18n.t("Каналы") }
+
+        Flow {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.small
+            spacing: Tokens.spacing.extraSmall
+
+            CsButton {
+                text: I18n.t("Все")
+                flat: true
+                enabled: !root.busy && App.targets.length > 0
+                onClicked: App.selectChannelGroup("all")
             }
 
             CsButton {
-                text: I18n.t("Показать все")
+                text: I18n.t("Только VPN")
                 flat: true
-                enabled: !App.running && App.targets.length > 0
-                onClicked: App.setAllChannels(true)
+                enabled: !root.busy && App.targets.length > 0
+                onClicked: App.selectChannelGroup("vpn")
             }
 
             CsButton {
-                text: I18n.t("Скрыть все")
+                text: I18n.t("Снять")
                 flat: true
-                enabled: !App.running && App.targets.length > 0
-                onClicked: App.setAllChannels(false)
+                enabled: !root.busy && App.targets.length > 0
+                onClicked: App.selectChannelGroup("none")
             }
         }
 
@@ -156,17 +237,17 @@ PageScroll {
                     }
                     first: channelRow.index === 0
                     last: channelRow.index === App.targets.length - 1
-                    interactive: !App.running
+                    interactive: !root.busy
                     onClicked: {
-                        if (!App.running)
+                        if (!root.busy)
                             App.toggleChannel(channelRow.modelData.id);
                     }
 
                     CsSwitch {
                         checked: channelRow.selected
-                        enabled: !App.running
+                        enabled: !root.busy
                         onToggled: value => {
-                            if (channelRow.selected !== value)
+                            if (!root.busy && channelRow.selected !== value)
                                 App.toggleChannel(channelRow.modelData.id);
                         }
                     }
@@ -184,38 +265,18 @@ PageScroll {
         }
     }
 
+    // --- Saved data ----------------------------------------------------------
     ColumnLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
 
-        SectionHeader { text: I18n.t("Язык") }
-
-        SegmentedList {
-            SettingRow {
-                label: I18n.t("Язык")
-                first: true
-                last: true
-
-                CsComboBox {
-                    options: root.langOptions
-                    value: App.settings.lang
-                    onSelected: value => App.updateSetting("lang", value)
-                }
-            }
-        }
-    }
-
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: Tokens.spacing.extraSmall
-
-        SectionHeader { text: I18n.t("Очистить последний отчёт") }
+        SectionHeader { text: I18n.t("Сохранённые данные") }
 
         SegmentedList {
             SettingRow {
                 visible: !root.confirmClear
-                label: I18n.t("Очистить последний отчёт")
-                description: I18n.t("Удалить сохранённый последний отчёт?")
+                label: I18n.t("Очистить сохранённые результаты замеров")
+                description: I18n.t("Удаляет локальный кэш таблицы (~/.local/state/caelestia-vpn-bench-2/last-results.json)")
                 first: true
                 last: true
 
@@ -223,7 +284,7 @@ PageScroll {
                     text: I18n.t("Очистить")
                     icon: "delete"
                     danger: true
-                    enabled: !App.running && (App.lastResults || []).length > 0
+                    enabled: !root.busy && (App.lastResults || []).length > 0
                     onClicked: root.confirmClear = true
                 }
             }
@@ -241,7 +302,7 @@ PageScroll {
                         text: I18n.t("Очистить")
                         icon: "delete"
                         danger: true
-                        enabled: !App.running
+                        enabled: !root.busy
                         onClicked: {
                             root.confirmClear = false;
                             App.clearReport();
@@ -258,17 +319,19 @@ PageScroll {
         }
     }
 
+    // --- About ---------------------------------------------------------------
     ColumnLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
 
-        SectionHeader { text: I18n.t("О приложении") }
+        SectionHeader { text: I18n.t("О программе") }
 
         SegmentedList {
             SettingRow {
                 label: "Caelestia VPN Bench"
-                description: I18n.t("Проверка скорости и качества VPN-подключений")
+                description: I18n.t("Версия") + " " + root.ver + " · C++/Qt 6 · QML/Quickshell · GPL-3.0-or-later"
                 first: true
+                last: true
 
                 CsIcon {
                     text: "speed"
@@ -276,16 +339,27 @@ PageScroll {
                     fontStyle: Tokens.font.icon.large
                 }
             }
+        }
+    }
 
+    // --- Interface (last, like the other Caelestia settings windows) ----------
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.extraSmall
+
+        SectionHeader { text: I18n.t("Интерфейс") }
+
+        SegmentedList {
             SettingRow {
-                label: I18n.t("Версия")
-                description: "GPL-3.0-or-later"
+                label: I18n.t("Язык интерфейса")
+                description: I18n.t("Интерфейс и подписи переключаются сразу, без перезапуска приложения.")
+                first: true
                 last: true
 
-                Text {
-                    text: App.version !== "" ? App.version : I18n.appVersion
-                    color: Colours.colours.onSurface
-                    font: Tokens.font.body.medium
+                CsComboBox {
+                    options: root.langOptions
+                    value: App.settings.lang
+                    onSelected: value => App.updateSetting("lang", value)
                 }
             }
         }

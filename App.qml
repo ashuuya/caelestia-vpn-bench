@@ -303,6 +303,32 @@ Singleton {
         });
     }
 
+    function saveSettingsGroup(group) {
+        if (root.running || root.switching) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        const s = root.settings;
+        const patch = group === "switch"
+            ? { auto_apply_best: !!s.auto_apply_best, target_mode: s.target_mode, score_preset: s.score_preset }
+            : { duration_mode: s.duration_mode, direct_mode: s.direct_mode };
+        root.settingsBusy = true;
+        Backend.request("setSettings", { settings: patch }, function(r, err) {
+            root.settingsBusy = false;
+            if (!r) {
+                root.showToast(I18n.t(group === "switch"
+                    ? "Не удалось сохранить параметры переключения"
+                    : "Не удалось сохранить параметры замера"), true);
+                return;
+            }
+            if (r.settings)
+                root.settings = r.settings;
+            root.showToast(I18n.t(group === "switch"
+                ? "Параметры переключения сохранены"
+                : "Параметры замера сохранены"), false);
+        });
+    }
+
     function refreshEnvironment() {
         if (root.running || root.switching) {
             root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
@@ -623,7 +649,7 @@ Singleton {
             root.gaugeHistory = [];
             root.runCancelled = false;
             root.runError = "";
-            root.showToast(I18n.t("Последний отчёт очищен"), false);
+            root.showToast(I18n.t("Сохранённые результаты замеров очищены"), false);
             root.loadStatus(false);
         });
     }
