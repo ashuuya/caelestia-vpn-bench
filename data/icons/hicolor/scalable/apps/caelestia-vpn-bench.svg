@@ -1,6 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <rect x="8" y="8" width="84" height="84" rx="28" fill="#6750A4"/>
-  <circle cx="50" cy="50" r="18" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e1e2e"/>
+      <stop offset="100%" stop-color="#11111b"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#89b4fa"/>
+      <stop offset="55%" stop-color="#94e2d5"/>
+      <stop offset="100%" stop-color="#a6e3a1"/>
+    </linearGradient>
+    <linearGradient id="lock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f9e2af"/>
+      <stop offset="100%" stop-color="#fab387"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)" stroke="#313244" stroke-width="3"/>
+
+  <!-- Speed gauge: 300-degree arc with the open gap at the bottom. -->
+  <path d="M 45 99 A 38 38 0 1 1 83 99" fill="none" stroke="#313244" stroke-width="10" stroke-linecap="round"/>
+  <path d="M 45 99 A 38 38 0 1 1 91 39" fill="none" stroke="url(#arc)" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Ticks around the filled arc. -->
+  <circle cx="38" cy="56" r="2.2" fill="#89b4fa"/>
+  <circle cx="48" cy="37" r="2.2" fill="#89b4fa"/>
+  <circle cx="64" cy="30" r="2.2" fill="#94e2d5"/>
+  <circle cx="80" cy="37" r="2.2" fill="#94e2d5"/>
+  <circle cx="90" cy="53" r="2.2" fill="#a6e3a1"/>
+
+  <!-- Needle and hub. -->
+  <line x1="64" y1="70" x2="86" y2="44" stroke="#f9e2af" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="64" cy="70" r="8" fill="#cdd6f4"/>
+  <circle cx="64" cy="70" r="3" fill="#1e1e2e"/>
+
+  <!-- VPN lock in the open bottom gap. -->
+  <path d="M 56 99 V 94 A 8 8 0 0 1 72 94 V 99" fill="none" stroke="url(#lock)" stroke-width="4" stroke-linecap="round"/>
+  <rect x="53" y="97" width="22" height="17" rx="5" fill="url(#lock)"/>
+  <circle cx="64" cy="105" r="2.6" fill="#1e1e2e"/>
+  <rect x="62.7" y="105" width="2.6" height="4.5" rx="1.3" fill="#1e1e2e"/>
 </svg>
