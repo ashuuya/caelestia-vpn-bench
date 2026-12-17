@@ -16,6 +16,8 @@ Singleton {
 
     readonly property var en: ({
         "Замер": "Benchmark",
+        "Поиск": "Search",
+        "Ничего не найдено": "Nothing found",
         "Статистика": "Statistics",
         "Настройки": "Settings",
         "Запустить замер": "Run benchmark",

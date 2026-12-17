@@ -11,9 +11,12 @@ import Caelestia.Config
 PageScroll {
     id: root
 
-    readonly property bool wide: root.width >= Tokens.font.body.medium.pointSize * 76
-    readonly property bool medium: root.width >= Tokens.font.body.medium.pointSize * 46
-    readonly property int kpiColumns: root.wide ? 5 : root.medium ? 3 : 2
+    readonly property real contentWidth: Math.min(root.width, Tokens.sizes.nexus.maxContentWidth)
+    readonly property bool wide: root.contentWidth >= Tokens.font.body.medium.pointSize * 46
+    readonly property bool medium: root.contentWidth >= Tokens.font.body.medium.pointSize * 28
+    readonly property int kpiColumns: root.contentWidth >= Tokens.font.body.medium.pointSize * 46 ? 3 : root.contentWidth >= Tokens.font.body.medium.pointSize * 25 ? 2 : 1
+    readonly property bool compactH2H: root.contentWidth < Tokens.font.body.medium.pointSize * 38
+    readonly property real h2hValueWidth: Math.max(Tokens.font.label.medium.pointSize * 5.2, Tokens.font.body.medium.pointSize * 4.2)
     readonly property bool connected: App.connected
     readonly property bool overviewEmpty: !App.statsLoaded || App.totalRuns === 0
         || ((App.board || []).length === 0 && ((App.kpis && App.kpis.samples) || 0) === 0)
@@ -308,7 +311,7 @@ PageScroll {
                             implicitWidth: Tokens.padding.small
                             implicitHeight: Tokens.padding.small
                             radius: Tokens.rounding.extraSmall
-                            color: Qt.rgba(Colours.colours.primary.r, Colours.colours.primary.g, Colours.colours.primary.b, modelData)
+                            color: Colours.alpha(Colours.colours.primary, modelData)
                         }
                     }
 
@@ -481,7 +484,7 @@ PageScroll {
                                     text: (lbRow.modelData.name || lbRow.modelData.target_id) + (lbRow.modelData.few_data ? " *" : "")
                                     color: Colours.colours.onSurface
                                     font: Tokens.font.body.medium
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.Wrap
                                 }
                             }
 
@@ -491,7 +494,7 @@ PageScroll {
                                 text: `${I18n.t("Замеров")} ${root.fmt(lbRow.modelData.runs, 0)} · ${I18n.t("Загрузка")} ${root.fmt(lbRow.modelData.down_median)} · ${I18n.t("Пинг")} ${root.fmt(lbRow.modelData.ping_median)}`
                                 color: Colours.colours.onSurfaceVariant
                                 font: Tokens.font.label.small
-                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap
                             }
                         }
 
@@ -634,7 +637,7 @@ PageScroll {
         }
 
         ColumnLayout {
-            visible: App.h2hA !== "" && App.h2hB !== "" && App.h2hA !== App.h2hB && App.h2h && App.h2h.metrics
+            visible: !!(App.h2hA !== "" && App.h2hB !== "" && App.h2hA !== App.h2hB && App.h2h && App.h2h.metrics)
             Layout.fillWidth: true
             spacing: Tokens.spacing.medium
 
@@ -651,6 +654,7 @@ PageScroll {
                     spacing: 0
 
                     Rectangle {
+                        visible: !root.compactH2H
                         Layout.fillWidth: true
                         implicitHeight: h2hHeader.implicitHeight + Tokens.padding.small * 2
                         radius: Tokens.rounding.small
@@ -664,9 +668,9 @@ PageScroll {
                             spacing: Tokens.spacing.small
 
                             Text { Layout.fillWidth: true; text: I18n.t("Сравнение"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-                            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 7; horizontalAlignment: Text.AlignRight; text: "A"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-                            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 7; horizontalAlignment: Text.AlignRight; text: "B"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-                            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 7; horizontalAlignment: Text.AlignRight; text: "Δ"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+                            Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: "A"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+                            Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: "B"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+                            Text { Layout.preferredWidth: root.h2hValueWidth; horizontalAlignment: Text.AlignRight; text: "Δ"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
                             Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.2; horizontalAlignment: Text.AlignRight; text: I18n.t("Победитель"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
                         }
                     }
@@ -676,14 +680,16 @@ PageScroll {
 
                         delegate: Rectangle {
                             required property var modelData
+                            required property int index
 
                             Layout.fillWidth: true
-                            implicitHeight: h2hRow.implicitHeight + Tokens.padding.small * 2
+                            implicitHeight: (root.compactH2H ? compactMetric.implicitHeight : h2hRow.implicitHeight) + Tokens.padding.medium * 2
                             radius: Tokens.rounding.medium
-                            color: index % 2 === 0 ? Colours.layer(Colours.colours.surfaceContainerLow, 2) : "transparent"
+                            color: index % 2 === 0 ? Colours.layer(Colours.colours.surfaceContainerHigh, 1) : "transparent"
 
                             RowLayout {
                                 id: h2hRow
+                                visible: !root.compactH2H
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
@@ -700,7 +706,7 @@ PageScroll {
                                 }
 
                                 Text {
-                                    Layout.preferredWidth: Tokens.font.label.medium.pointSize * 7
+                                    Layout.preferredWidth: root.h2hValueWidth
                                     horizontalAlignment: Text.AlignRight
                                     text: root.fmt(modelData.a)
                                     color: modelData.winner === "a" ? Colours.colours.primary : Colours.colours.onSurface
@@ -708,7 +714,7 @@ PageScroll {
                                 }
 
                                 Text {
-                                    Layout.preferredWidth: Tokens.font.label.medium.pointSize * 7
+                                    Layout.preferredWidth: root.h2hValueWidth
                                     horizontalAlignment: Text.AlignRight
                                     text: root.fmt(modelData.b)
                                     color: modelData.winner === "b" ? Colours.colours.tertiary : Colours.colours.onSurface
@@ -716,7 +722,7 @@ PageScroll {
                                 }
 
                                 Text {
-                                    Layout.preferredWidth: Tokens.font.label.medium.pointSize * 7
+                                    Layout.preferredWidth: root.h2hValueWidth
                                     horizontalAlignment: Text.AlignRight
                                     text: root.fmtSigned(modelData.delta)
                                     color: modelData.winner === "a" ? Colours.colours.primary
@@ -735,13 +741,92 @@ PageScroll {
                                     font: Tokens.font.label.medium
                                 }
                             }
+
+                            ColumnLayout {
+                                id: compactMetric
+
+                                visible: root.compactH2H
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: Tokens.padding.medium
+                                spacing: Tokens.spacing.extraSmall
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.metricLabels[modelData.key] || modelData.key
+                                    color: Colours.colours.onSurface
+                                    font: Tokens.font.body.medium
+                                    wrapMode: Text.Wrap
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Tokens.spacing.small
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        Text { text: "A"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: root.fmt(modelData.a)
+                                            color: modelData.winner === "a" ? Colours.colours.primary : Colours.colours.onSurface
+                                            font: Tokens.font.label.medium
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        Text { text: "B"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: root.fmt(modelData.b)
+                                            color: modelData.winner === "b" ? Colours.colours.tertiary : Colours.colours.onSurface
+                                            font: Tokens.font.label.medium
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        Text { text: "Δ"; color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: root.fmtSigned(modelData.delta)
+                                            color: modelData.winner === "a" ? Colours.colours.primary
+                                                 : modelData.winner === "b" ? Colours.colours.tertiary
+                                                 : Colours.colours.onSurfaceVariant
+                                            font: Tokens.font.label.medium
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        Text { text: I18n.t("Победитель"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: modelData.winner === "a" ? "A" : modelData.winner === "b" ? "B" : "="
+                                            color: modelData.winner === "a" ? Colours.colours.primary
+                                                 : modelData.winner === "b" ? Colours.colours.tertiary
+                                                 : Colours.colours.onSurfaceVariant
+                                            font: Tokens.font.label.medium
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    visible: (App.h2h.a && App.h2h.a.few_data) || (App.h2h.b && App.h2h.b.few_data)
+                    visible: !!((App.h2h.a && App.h2h.a.few_data) || (App.h2h.b && App.h2h.b.few_data))
                     text: "* — " + I18n.t("Мало данных") + " (< 3 " + I18n.t("Замеров") + ")"
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.label.small
@@ -795,7 +880,7 @@ PageScroll {
 
                 Text {
                     Layout.fillWidth: true
-                    visible: App.h2h.paired && App.h2h.paired.days === 0
+                    visible: !!(App.h2h.paired && App.h2h.paired.days === 0)
                     text: I18n.t("Нет общих дней для парного сравнения")
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.body.small
@@ -804,7 +889,7 @@ PageScroll {
 
                 Text {
                     Layout.fillWidth: true
-                    visible: App.h2h.paired && App.h2h.paired.few_data && App.h2h.paired.days > 0
+                    visible: !!(App.h2h.paired && App.h2h.paired.few_data && App.h2h.paired.days > 0)
                     text: "* — " + I18n.t("Мало данных") + " (< 3 " + I18n.t("Замеров") + ")"
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.label.small
@@ -813,7 +898,7 @@ PageScroll {
         }
 
         Card {
-            visible: App.h2hA !== "" && App.h2hB !== "" && App.h2hA !== App.h2hB && (!App.h2h || !App.h2h.metrics)
+            visible: !!(App.h2hA !== "" && App.h2hB !== "" && App.h2hA !== App.h2hB && (!App.h2h || !App.h2h.metrics))
             title: I18n.t("Нет данных")
             Text {
                 Layout.fillWidth: true

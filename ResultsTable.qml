@@ -17,7 +17,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 0
 
-    readonly property bool wide: root.width >= Tokens.font.body.medium.pointSize * 58
+    readonly property bool wide: root.width >= Tokens.font.label.small.pointSize * 56
 
     function fmt(value, digits) {
         if (value === null || value === undefined)
@@ -156,7 +156,7 @@ ColumnLayout {
                                 text: rowRoot.r.name || rowRoot.r.targetId
                                 color: Colours.colours.onSurface
                                 font: Tokens.font.body.medium
-                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap
                             }
                         }
 
@@ -166,7 +166,7 @@ ColumnLayout {
                             text: rowRoot.r.error
                             color: Colours.colours.error
                             font: Tokens.font.label.small
-                            elide: Text.ElideRight
+                            wrapMode: Text.Wrap
                         }
                     }
 
@@ -238,7 +238,7 @@ ColumnLayout {
                             text: rowRoot.r.name || rowRoot.r.targetId
                             color: Colours.colours.onSurface
                             font: Tokens.font.body.medium
-                            elide: Text.ElideRight
+                            wrapMode: Text.Wrap
                         }
 
                         Rectangle {

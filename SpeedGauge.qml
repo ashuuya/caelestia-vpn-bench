@@ -97,8 +97,7 @@ Item {
     onHeightChanged: root.schedulePaint()
 
     function css(color, alpha) {
-        const a = alpha === undefined ? color.a : alpha;
-        return `rgba(${Math.round(color.r * 255)},${Math.round(color.g * 255)},${Math.round(color.b * 255)},${a.toFixed(3)})`;
+        return Colours.css(color, alpha);
     }
 
     function roundedRect(ctx, x, y, w, h, r) {

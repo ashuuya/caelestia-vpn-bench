@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Statistics KPI card.
+// Statistics KPI card: grows with wrapped text, never clips.
 
 import QtQuick
 import QtQuick.Layouts
@@ -15,7 +15,8 @@ Rectangle {
     property bool accent: false
 
     Layout.fillWidth: true
-    Layout.minimumWidth: Tokens.font.label.medium.pointSize * 16
+    Layout.fillHeight: true
+    Layout.minimumWidth: Tokens.font.body.medium.pointSize * 12
     implicitHeight: col.implicitHeight + Tokens.padding.large * 2
     radius: Tokens.rounding.large
     color: root.accent
@@ -37,14 +38,16 @@ Rectangle {
             color: root.accent ? Colours.colours.onSecondaryContainer : Colours.colours.onSurfaceVariant
             font: Tokens.font.label.medium
             wrapMode: Text.Wrap
+            renderType: Text.NativeRendering
         }
 
         Text {
             Layout.fillWidth: true
             text: root.value
             color: root.accent ? Colours.colours.onSecondaryContainer : Colours.colours.onSurface
-            font: Tokens.font.title.large
-            elide: Text.ElideRight
+            font: Tokens.font.title.medium
+            wrapMode: Text.Wrap
+            renderType: Text.NativeRendering
         }
 
         Text {
@@ -54,6 +57,7 @@ Rectangle {
             color: root.accent ? Colours.colours.onSecondaryContainer : Colours.colours.onSurfaceVariant
             font: Tokens.font.body.small
             wrapMode: Text.Wrap
+            renderType: Text.NativeRendering
         }
     }
 }

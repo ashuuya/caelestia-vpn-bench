@@ -3,6 +3,7 @@
 // Row inside a ConnectedRect group: square inner corners, round outer ends.
 
 import QtQuick
+import QtQuick.Layouts
 import Caelestia.Config
 
 Rectangle {

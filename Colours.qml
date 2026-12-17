@@ -18,6 +18,37 @@ Singleton {
     readonly property string error: CaelestiaPalette.error
     readonly property bool light: root.mode === "light"
 
+    // Palette colour values arrive as "#rrggbb" strings; Canvas/JS need real
+    // components. Accept both hex strings and QColor values.
+    function parts(c) {
+        if (typeof c === "string") {
+            const h = c.replace("#", "");
+            if (h.length >= 6) {
+                return [
+                    parseInt(h.slice(0, 2), 16) / 255,
+                    parseInt(h.slice(2, 4), 16) / 255,
+                    parseInt(h.slice(4, 6), 16) / 255
+                ];
+            }
+        } else if (c && c.r !== undefined) {
+            return [c.r, c.g, c.b];
+        }
+        return [0, 0, 0];
+    }
+
+    function alpha(c, a) {
+        const p = root.parts(c);
+        return Qt.rgba(p[0], p[1], p[2], a === undefined ? 1 : a);
+    }
+
+    function css(c, a) {
+        const p = root.parts(c);
+        let alphaValue = a;
+        if (alphaValue === undefined)
+            alphaValue = (c && typeof c === "object" && c.a !== undefined) ? c.a : 1;
+        return `rgba(${Math.round(p[0] * 255)},${Math.round(p[1] * 255)},${Math.round(p[2] * 255)},${alphaValue.toFixed(3)})`;
+    }
+
     function layer(c: color, layer: var): color {
         return CaelestiaPalette.layer(c, layer);
     }
@@ -32,7 +63,7 @@ Singleton {
 
     function heat(value, bounds, empty) {
         if (!root.ready || value === null || value === undefined || !bounds || bounds.length === 0)
-            return Qt.rgba(root.colours.onSurface.r, root.colours.onSurface.g, root.colours.onSurface.b, empty || 0.07);
+            return root.alpha(root.colours.onSurface, empty === undefined ? 0.12 : empty);
         let level = 5;
         for (let i = 0; i < bounds.length; ++i) {
             if (value <= bounds[i]) {
@@ -40,7 +71,7 @@ Singleton {
                 break;
             }
         }
-        const alphas = [0.22, 0.40, 0.60, 0.80, 1.0];
-        return Qt.rgba(root.colours.primary.r, root.colours.primary.g, root.colours.primary.b, alphas[level - 1]);
+        const alphas = [0.30, 0.48, 0.66, 0.83, 1.0];
+        return root.alpha(root.colours.primary, alphas[level - 1]);
     }
 }

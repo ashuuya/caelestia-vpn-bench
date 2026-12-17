@@ -57,7 +57,7 @@ ConnectedRect {
                 text: root.label
                 color: Colours.colours.onSurface
                 font: Tokens.font.body.small
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
                 renderType: Text.NativeRendering
                 textFormat: Text.PlainText
             }
@@ -68,7 +68,7 @@ ConnectedRect {
                 text: root.description
                 color: Colours.colours.outline
                 font: Tokens.font.label.small
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
                 renderType: Text.NativeRendering
                 textFormat: Text.PlainText
             }

@@ -164,7 +164,7 @@ FloatingWindow {
                     text: win.pageSubtitle
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.body.small
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                 }
             }
         }

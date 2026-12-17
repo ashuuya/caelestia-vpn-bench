@@ -46,8 +46,7 @@ Item {
     readonly property var monthsEn: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     function css(color, alpha) {
-        const a = alpha === undefined ? color.a : alpha;
-        return `rgba(${Math.round(color.r * 255)},${Math.round(color.g * 255)},${Math.round(color.b * 255)},${a.toFixed(3)})`;
+        return Colours.css(color, alpha);
     }
 
     function roundedPath(ctx, x, y, w, h, r) {
@@ -71,9 +70,9 @@ Item {
         if (cell.value === null || cell.value === undefined) {
             if (cell.day === null || cell.day === undefined)
                 return css(c.onSurface, 0.025 * alpha);
-            return css(c.onSurface, 0.07 * alpha);
+            return css(c.onSurface, 0.12 * alpha);
         }
-        const heat = Colours.heat(cell.value, root.bounds || [], 0.07);
+        const heat = Colours.heat(cell.value, root.bounds || [], 0.12);
         return css(heat, (heat.a || 1) * alpha);
     }
 
@@ -132,8 +131,10 @@ Item {
             ctx.font = `${Math.max(8, Math.round(fs * 0.85))}px sans-serif`;
             ctx.textBaseline = "middle";
 
-            // Row labels (weekdays).
-            const rowLabels = cell >= 16 ? [0, 1, 2, 3, 4, 5, 6] : [0, 2, 4, 6];
+            // Row labels (weekdays), kept legible at tiny cell sizes.
+            const rowLabels = cell >= 16 ? [0, 1, 2, 3, 4, 5, 6]
+                : cell >= 9 ? [0, 2, 4, 6]
+                : [0, 3, 6];
             ctx.textAlign = "right";
             ctx.fillStyle = labelColor;
             for (const row of rowLabels) {

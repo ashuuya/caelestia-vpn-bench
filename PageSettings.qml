@@ -67,7 +67,7 @@ PageScroll {
                 label: I18n.t("Тип маршрутизации")
                 divided: true
 
-                CsSegmentedButtons {
+                CsComboBox {
                     options: root.modeOptions
                     value: App.settings.target_mode
                     enabled: !App.running
@@ -79,7 +79,7 @@ PageScroll {
                 label: I18n.t("Пресет оценки")
                 divided: true
 
-                CsSegmentedButtons {
+                CsComboBox {
                     options: root.presetOptions
                     value: App.settings.score_preset
                     enabled: !App.running
@@ -92,7 +92,7 @@ PageScroll {
                 description: I18n.t("Быстрый режим сокращает прогрев и окно измерения.")
                 divided: true
 
-                CsSegmentedButtons {
+                CsComboBox {
                     options: root.durationOptions
                     value: App.settings.duration_mode
                     enabled: !App.running
@@ -104,7 +104,7 @@ PageScroll {
                 label: I18n.t("Прямой узел")
                 last: true
 
-                CsSegmentedButtons {
+                CsComboBox {
                     options: root.directOptions
                     value: App.settings.direct_mode
                     enabled: !App.running
@@ -215,7 +215,7 @@ PageScroll {
                 first: true
                 last: true
 
-                CsSegmentedButtons {
+                CsComboBox {
                     options: root.langOptions
                     value: App.settings.lang
                     onSelected: value => App.updateSetting("lang", value)

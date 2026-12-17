@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Detail of one selected day: summary, median per provider, and every run.
+// Rows stack on narrow widths so no text is clipped.
 
 import QtQuick
 import QtQuick.Layouts
@@ -65,6 +66,7 @@ ColumnLayout {
                 text: root.fmtDay(root.day)
                 color: Colours.colours.onSurface
                 font: Tokens.font.title.small
+                wrapMode: Text.Wrap
             }
 
             Text {
@@ -118,37 +120,44 @@ ColumnLayout {
                 required property var modelData
 
                 Layout.fillWidth: true
-                implicitHeight: provRow.implicitHeight + Tokens.padding.small * 2
+                implicitHeight: provCol.implicitHeight + Tokens.padding.medium * 2
                 radius: Tokens.rounding.medium
                 color: Colours.layer(Colours.colours.surfaceContainerLow, 2)
 
-                RowLayout {
-                    id: provRow
+                ColumnLayout {
+                    id: provCol
+
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Tokens.padding.medium
-                    anchors.rightMargin: Tokens.padding.medium
-                    spacing: Tokens.spacing.small
+                    anchors.top: parent.top
+                    anchors.margins: Tokens.padding.medium
+                    spacing: Tokens.spacing.extraSmall
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Tokens.spacing.small
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.name || modelData.target_id
+                            color: Colours.colours.onSurface
+                            font: Tokens.font.body.medium
+                            wrapMode: Text.Wrap
+                        }
+
+                        Text {
+                            text: I18n.t("Замеров") + " " + root.fmt(modelData.runs, 0)
+                            color: Colours.colours.onSurfaceVariant
+                            font: Tokens.font.label.small
+                        }
+                    }
 
                     Text {
                         Layout.fillWidth: true
-                        text: modelData.name || modelData.target_id
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.body.medium
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
                         text: `${root.fmt(modelData.score)} · ${root.fmt(modelData.down)} / ${root.fmt(modelData.up)} ${I18n.t("Мбит/с")} · ${root.fmt(modelData.ping)} ${I18n.t("мс")}`
                         color: Colours.colours.onSurfaceVariant
                         font: Tokens.font.label.small
-                    }
-
-                    Text {
-                        text: I18n.t("Замеров") + " " + root.fmt(modelData.runs, 0)
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
                     }
                 }
             }
@@ -165,46 +174,52 @@ ColumnLayout {
         Repeater {
             model: root.runs || []
 
-            delegate: RowLayout {
+            delegate: ColumnLayout {
                 required property var modelData
 
                 Layout.fillWidth: true
-                spacing: Tokens.spacing.small
+                spacing: Tokens.spacing.extraSmall
 
-                Text {
-                    Layout.preferredWidth: Tokens.font.label.small.pointSize * 6
-                    text: modelData.ts ? String(modelData.ts).slice(11, 19) : "—"
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.small
+
+                    Text {
+                        text: modelData.ts ? String(modelData.ts).slice(11, 19) : "—"
+                        color: Colours.colours.onSurfaceVariant
+                        font: Tokens.font.label.small
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: modelData.name || modelData.target_id
+                        color: Colours.colours.onSurface
+                        font: Tokens.font.label.medium
+                        wrapMode: Text.Wrap
+                    }
+
+                    Rectangle {
+                        implicitWidth: runBadge.implicitWidth + Tokens.padding.small * 2
+                        implicitHeight: runBadge.implicitHeight + Tokens.padding.extraSmall * 2
+                        radius: Tokens.rounding.full
+                        color: modelData.status === "ok" ? Colours.colours.tertiaryContainer : Colours.colours.errorContainer
+
+                        Text {
+                            id: runBadge
+                            anchors.centerIn: parent
+                            text: root.statusLabel(modelData.status)
+                            color: modelData.status === "ok" ? Colours.colours.onTertiaryContainer : Colours.colours.onErrorContainer
+                            font: Tokens.font.label.small
+                        }
+                    }
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    text: modelData.name || modelData.target_id
-                    color: Colours.colours.onSurface
-                    font: Tokens.font.label.medium
-                    elide: Text.ElideRight
-                }
-
-                Text {
                     text: `${root.fmt(modelData.score)} · ${root.fmt(modelData.down)} / ${root.fmt(modelData.up)} · ${root.fmt(modelData.ping, 0)} ${I18n.t("мс")}`
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.label.small
-                }
-
-                Rectangle {
-                    implicitWidth: runBadge.implicitWidth + Tokens.padding.small * 2
-                    implicitHeight: runBadge.implicitHeight + Tokens.padding.extraSmall * 2
-                    radius: Tokens.rounding.full
-                    color: modelData.status === "ok" ? Colours.colours.tertiaryContainer : Colours.colours.errorContainer
-
-                    Text {
-                        id: runBadge
-                        anchors.centerIn: parent
-                        text: root.statusLabel(modelData.status)
-                        color: modelData.status === "ok" ? Colours.colours.onTertiaryContainer : Colours.colours.onErrorContainer
-                        font: Tokens.font.label.small
-                    }
+                    wrapMode: Text.Wrap
                 }
             }
         }
