@@ -58,12 +58,7 @@ MouseArea {
     onPressed: e => root.press(e.x, e.y)
 
     onPressedChanged: {
-        if (!pressed && !rippleAnim.running && circle.opacity > 0)
-            fadeAnim.start();
-    }
-
-    onCircleRadiusChanged: {
-        if (!pressed && root.circleRadius > root.endRadiusAtPress * 0.99 && !fadeAnim.running)
+        if (!pressed && circle.opacity > 0 && !fadeAnim.running)
             fadeAnim.start();
     }
 
@@ -75,7 +70,7 @@ MouseArea {
         property: "circleRadius"
         to: root.endRadius
         easing: Tokens.anim.standard
-        duration: Tokens.anim.durations.expressiveSlowEffects * 2
+        duration: Tokens.anim.durations.expressiveFastEffects * 2
     }
 
     NumberAnimation {
@@ -84,7 +79,7 @@ MouseArea {
         target: circle
         property: "opacity"
         to: 0
-        duration: Tokens.anim.durations.normal
+        duration: Tokens.anim.durations.expressiveFastEffects
         easing: Tokens.anim.standard
     }
 

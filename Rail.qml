@@ -97,10 +97,10 @@ Flickable {
                 Layout.topMargin: item.index !== 0 && item.isCategoryStart ? Tokens.spacing.medium : 0
                 implicitHeight: item.evenHeight % 2 === 0 ? item.evenHeight : item.evenHeight + 1
                 color: item.isCurrentPage ? Colours.colours.secondaryContainer : Colours.layer(Colours.colours.surfaceContainerHigh, 2)
-                topLeftRadius: stateLayer.pressed ? Tokens.rounding.medium : item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                topRightRadius: stateLayer.pressed ? Tokens.rounding.medium : item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                bottomLeftRadius: stateLayer.pressed ? Tokens.rounding.medium : item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                bottomRightRadius: stateLayer.pressed ? Tokens.rounding.medium : item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                topLeftRadius: item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                topRightRadius: item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                bottomLeftRadius: item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                bottomRightRadius: item.isCurrentPage ? Tokens.rounding.extraLargeIncreased : item.isCategoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
 
                 Behavior on topLeftRadius {
                     NumberAnimation {
