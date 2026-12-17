@@ -397,74 +397,39 @@ PageScroll {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
-                ColumnLayout {
+                SettingGroup {
                     id: channelColumn
                     width: parent.width
-                    spacing: Tokens.spacing.extraSmall
 
                     Repeater {
                         model: App.targets
 
-                        delegate: Rectangle {
+                        delegate: SettingRow {
                             id: chRow
 
                             required property var modelData
+                            required property int index
 
-                            Layout.fillWidth: true
-                            implicitHeight: chContent.implicitHeight + Tokens.padding.small * 2
-                            radius: Tokens.rounding.medium
-                            color: chMouse.containsMouse ? Colours.layer(Colours.colours.surfaceContainerHighest, 1) : "transparent"
-
-                            MouseArea {
-                                id: chMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: App.toggleChannel(chRow.modelData.id)
+                            label: chRow.modelData.name || chRow.modelData.id
+                            description: {
+                                const parts = [];
+                                if (chRow.modelData.protocol !== "")
+                                    parts.push(chRow.modelData.protocol);
+                                if (chRow.modelData.isDirect)
+                                    parts.push(I18n.t("Прямой канал"));
+                                return parts.join(" · ");
                             }
+                            first: chRow.index === 0
+                            last: chRow.index === App.targets.length - 1
+                            divided: chRow.index < App.targets.length - 1
+                            interactive: true
+                            onClicked: App.toggleChannel(chRow.modelData.id)
 
-                            RowLayout {
-                                id: chContent
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.leftMargin: Tokens.padding.small
-                                anchors.rightMargin: Tokens.padding.small
-                                spacing: Tokens.spacing.small
-
-                                CsIcon {
-                                    text: chRow.modelData.isDirect ? "lan" : "vpn_lock"
-                                    color: chRow.modelData.isDirect ? Colours.colours.tertiary : Colours.colours.primary
-                                    fontStyle: Tokens.font.icon.small
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 0
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: chRow.modelData.name || chRow.modelData.id
-                                        color: Colours.colours.onSurface
-                                        font: Tokens.font.body.medium
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        visible: chRow.modelData.protocol !== ""
-                                        Layout.fillWidth: true
-                                        text: chRow.modelData.protocol
-                                        color: Colours.colours.onSurfaceVariant
-                                        font: Tokens.font.label.small
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                CsSwitch {
-                                    checked: App.selectedIds.indexOf(chRow.modelData.id) >= 0
-                                    onToggled: value => {
-                                        if ((App.selectedIds.indexOf(chRow.modelData.id) >= 0) !== value)
-                                            App.toggleChannel(chRow.modelData.id);
-                                    }
+                            CsSwitch {
+                                checked: App.selectedIds.indexOf(chRow.modelData.id) >= 0
+                                onToggled: value => {
+                                    if ((App.selectedIds.indexOf(chRow.modelData.id) >= 0) !== value)
+                                        App.toggleChannel(chRow.modelData.id);
                                 }
                             }
                         }

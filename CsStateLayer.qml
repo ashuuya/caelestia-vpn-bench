@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 state layer: hover tint and a press ripple that follows the parent's
-// rounded shape. Behaviour mirrors Caelestia's components/StateLayer.qml.
+// MD3 state layer: hover tint and a press ripple clipped to the parent's exact
+// rounded shape (per-corner radii), ported from Caelestia StateLayer.qml.
 
 import QtQuick
 import QtQuick.Shapes
@@ -15,11 +15,10 @@ MouseArea {
 
     property color color: root.palette.colours.onSurface
     property real radius: parent && parent.radius !== undefined ? parent.radius : 0
-    // Split and connected shapes need corners that differ, like Caelestia's StateLayer.
-    property real topLeftRadius: root.radius
-    property real topRightRadius: root.radius
-    property real bottomLeftRadius: root.radius
-    property real bottomRightRadius: root.radius
+    property real topLeftRadius: parent && parent.topLeftRadius !== undefined ? parent.topLeftRadius : root.radius
+    property real topRightRadius: parent && parent.topRightRadius !== undefined ? parent.topRightRadius : root.radius
+    property real bottomLeftRadius: parent && parent.bottomLeftRadius !== undefined ? parent.bottomLeftRadius : root.radius
+    property real bottomRightRadius: parent && parent.bottomRightRadius !== undefined ? parent.bottomRightRadius : root.radius
     property bool shapeMorph: false
     property real stateOpacity: containsMouse && enabled ? 0.08 : 0
 
@@ -31,7 +30,7 @@ MouseArea {
         const d2 = distSq(width, 0);
         const d3 = distSq(0, height);
         const d4 = distSq(width, height);
-        return (Math.sqrt(Math.max(d1, d2, d3, d4)) + (root.shapeMorph ? 24 : 0)) * 1.3;
+        return (Math.sqrt(Math.max(d1, d2, d3, d4)) + (root.shapeMorph ? Tokens.padding.large : 0)) * 1.3;
     }
     property real endRadiusAtPress
 
@@ -103,8 +102,8 @@ MouseArea {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: Tokens.anim.durations.normal
-                easing: Tokens.anim.standard
+                duration: Tokens.anim.durations.expressiveDefaultEffects
+                easing: Tokens.anim.expressiveDefaultEffects
             }
         }
     }
@@ -141,48 +140,48 @@ MouseArea {
                 }
             }
 
-            startX: root.clamp(root.radius)
+            startX: root.clamp(base.topLeftRadius)
             startY: 0
 
             PathLine {
-                x: root.width - root.clamp(root.radius)
+                x: root.width - root.clamp(base.topRightRadius)
                 y: 0
             }
             PathArc {
-                relativeX: root.clamp(root.radius)
-                relativeY: root.clamp(root.radius)
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                relativeX: root.clamp(base.topRightRadius)
+                relativeY: root.clamp(base.topRightRadius)
+                radiusX: root.clamp(base.topRightRadius)
+                radiusY: root.clamp(base.topRightRadius)
             }
             PathLine {
                 x: root.width
-                y: root.height - root.clamp(root.radius)
+                y: root.height - root.clamp(base.bottomRightRadius)
             }
             PathArc {
-                relativeX: -root.clamp(root.radius)
-                relativeY: root.clamp(root.radius)
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                relativeX: -root.clamp(base.bottomRightRadius)
+                relativeY: root.clamp(base.bottomRightRadius)
+                radiusX: root.clamp(base.bottomRightRadius)
+                radiusY: root.clamp(base.bottomRightRadius)
             }
             PathLine {
-                x: root.clamp(root.radius)
+                x: root.clamp(base.bottomLeftRadius)
                 y: root.height
             }
             PathArc {
-                relativeX: -root.clamp(root.radius)
-                relativeY: -root.clamp(root.radius)
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                relativeX: -root.clamp(base.bottomLeftRadius)
+                relativeY: -root.clamp(base.bottomLeftRadius)
+                radiusX: root.clamp(base.bottomLeftRadius)
+                radiusY: root.clamp(base.bottomLeftRadius)
             }
             PathLine {
                 x: 0
-                y: root.clamp(root.radius)
+                y: root.clamp(base.topLeftRadius)
             }
             PathArc {
-                x: root.clamp(root.radius)
+                x: root.clamp(base.topLeftRadius)
                 y: 0
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                radiusX: root.clamp(base.topLeftRadius)
+                radiusY: root.clamp(base.topLeftRadius)
             }
         }
     }

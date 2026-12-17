@@ -79,7 +79,12 @@ public:
             std::cerr << "Не найден демон caelestia-vpn-bench-2d." << std::endl;
             return false;
         }
-        QProcess::startDetached(daemon, {});
+        QProcess proc;
+        proc.setProgram(daemon);
+        proc.setStandardInputFile(QProcess::nullDevice());
+        proc.setStandardOutputFile(QProcess::nullDevice());
+        proc.setStandardErrorFile(QProcess::nullDevice());
+        proc.startDetached();
         for (int i = 0; i < 50; ++i) {
             QThread::msleep(100);
             if (tryConnect())

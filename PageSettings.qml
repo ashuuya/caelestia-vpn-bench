@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Settings: preferences are saved to the daemon immediately.
+// Settings page: segmented Nexus-style groups with connected rows.
 
 import QtQuick
 import QtQuick.Layouts
@@ -29,66 +29,43 @@ PageScroll {
         { value: "eu_unified", text: I18n.t("Единый ЕС") }
     ]
     readonly property var langOptions: [
-        { value: "ru", text: "Русский" },
-        { value: "en", text: "English" }
+        { value: "ru", text: I18n.t("Русский") },
+        { value: "en", text: I18n.t("English") }
     ]
 
-    // --- Benchmark preferences ----------------------------------------------
-    Card {
-        title: I18n.t("Настройки")
-        subtitle: I18n.t("Параметры сохраняются автоматически.")
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
 
-        ColumnLayout {
+        Text {
             Layout.fillWidth: true
-            spacing: Tokens.spacing.medium
+            Layout.leftMargin: Tokens.padding.largeIncreased
+            text: I18n.t("Замер")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.label.medium
+        }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.large
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Tokens.spacing.extraSmall
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: I18n.t("Автолучший")
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.body.medium
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: I18n.t("Включить лучший после замера")
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.body.small
-                        wrapMode: Text.Wrap
-                    }
+        SettingGroup {
+            SettingRow {
+                label: I18n.t("Включить лучший после замера")
+                description: I18n.t("Автолучший")
+                interactive: !App.running
+                first: true
+                onClicked: {
+                    if (!App.running)
+                        App.updateSetting("auto_apply_best", !App.settings.auto_apply_best);
                 }
 
                 CsSwitch {
-                    checked: !!App.settings.auto_apply_best
+                    checked: App.settings.auto_apply_best
                     enabled: !App.running
                     onToggled: value => App.updateSetting("auto_apply_best", value)
                 }
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Colours.colours.outlineVariant
-                opacity: 0.5
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.small
-
-                Text {
-                    text: I18n.t("Тип маршрутизации")
-                    color: Colours.colours.onSurface
-                    font: Tokens.font.body.medium
-                }
+            SettingRow {
+                label: I18n.t("Тип маршрутизации")
+                divided: true
 
                 CsSegmentedButtons {
                     options: root.modeOptions
@@ -98,22 +75,9 @@ PageScroll {
                 }
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Colours.colours.outlineVariant
-                opacity: 0.5
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.small
-
-                Text {
-                    text: I18n.t("Пресет оценки")
-                    color: Colours.colours.onSurface
-                    font: Tokens.font.body.medium
-                }
+            SettingRow {
+                label: I18n.t("Пресет оценки")
+                divided: true
 
                 CsSegmentedButtons {
                     options: root.presetOptions
@@ -123,30 +87,10 @@ PageScroll {
                 }
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Colours.colours.outlineVariant
-                opacity: 0.5
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.small
-
-                Text {
-                    text: I18n.t("Длительность замера")
-                    color: Colours.colours.onSurface
-                    font: Tokens.font.body.medium
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: I18n.t("Быстрый режим сокращает прогрев и окно измерения.")
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
-                }
+            SettingRow {
+                label: I18n.t("Длительность замера")
+                description: I18n.t("Быстрый режим сокращает прогрев и окно измерения.")
+                divided: true
 
                 CsSegmentedButtons {
                     options: root.durationOptions
@@ -156,22 +100,9 @@ PageScroll {
                 }
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Colours.colours.outlineVariant
-                opacity: 0.5
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.small
-
-                Text {
-                    text: I18n.t("Прямой узел")
-                    color: Colours.colours.onSurface
-                    font: Tokens.font.body.medium
-                }
+            SettingRow {
+                label: I18n.t("Прямой узел")
+                last: true
 
                 CsSegmentedButtons {
                     options: root.directOptions
@@ -183,14 +114,22 @@ PageScroll {
         }
     }
 
-    // --- Channels ------------------------------------------------------------
-    Card {
-        title: I18n.t("Каналы")
-        subtitle: I18n.t("Скрытые каналы не участвуют")
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
 
-        Flow {
+        RowLayout {
             Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.largeIncreased
+            Layout.rightMargin: Tokens.padding.small
             spacing: Tokens.spacing.small
+
+            Text {
+                Layout.fillWidth: true
+                text: I18n.t("Каналы")
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.label.medium
+            }
 
             CsButton {
                 text: I18n.t("Показать все")
@@ -207,182 +146,179 @@ PageScroll {
             }
         }
 
-        Repeater {
-            model: App.targets
+        SettingGroup {
+            Repeater {
+                model: App.targets
 
-            delegate: Rectangle {
-                id: settingsChannel
+                delegate: SettingRow {
+                    id: channelRow
 
-                required property var modelData
+                    required property var modelData
+                    required property int index
 
-                Layout.fillWidth: true
-                implicitHeight: settingsChRow.implicitHeight + Tokens.padding.small * 2
-                radius: Tokens.rounding.medium
-                color: settingsChMouse.containsMouse ? Colours.layer(Colours.colours.surfaceContainerHigh, 2) : "transparent"
+                    readonly property bool selected: App.selectedIds.indexOf(channelRow.modelData.id) >= 0
 
-                MouseArea {
-                    id: settingsChMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: App.toggleChannel(settingsChannel.modelData.id)
-                }
-
-                RowLayout {
-                    id: settingsChRow
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Tokens.padding.small
-                    anchors.rightMargin: Tokens.padding.small
-                    spacing: Tokens.spacing.small
-
-                    CsIcon {
-                        text: settingsChannel.modelData.isDirect ? "lan" : "vpn_lock"
-                        color: settingsChannel.modelData.isDirect ? Colours.colours.tertiary : Colours.colours.primary
-                        fontStyle: Tokens.font.icon.small
+                    label: channelRow.modelData.name || channelRow.modelData.id
+                    description: {
+                        const parts = [];
+                        if (channelRow.modelData.protocol !== "")
+                            parts.push(channelRow.modelData.protocol);
+                        if (channelRow.modelData.isDirect)
+                            parts.push(I18n.t("Прямой канал"));
+                        return parts.join(" · ");
                     }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: settingsChannel.modelData.name || settingsChannel.modelData.id
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.body.medium
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            visible: settingsChannel.modelData.protocol !== ""
-                            Layout.fillWidth: true
-                            text: settingsChannel.modelData.protocol
-                            color: Colours.colours.onSurfaceVariant
-                            font: Tokens.font.label.small
-                        }
+                    first: channelRow.index === 0
+                    last: channelRow.index === App.targets.length - 1
+                    divided: channelRow.index < App.targets.length - 1
+                    interactive: !App.running
+                    onClicked: {
+                        if (!App.running)
+                            App.toggleChannel(channelRow.modelData.id);
                     }
 
                     CsSwitch {
-                        checked: App.selectedIds.indexOf(settingsChannel.modelData.id) >= 0
+                        checked: channelRow.selected
                         enabled: !App.running
                         onToggled: value => {
-                            if ((App.selectedIds.indexOf(settingsChannel.modelData.id) >= 0) !== value)
-                                App.toggleChannel(settingsChannel.modelData.id);
+                            if (channelRow.selected !== value)
+                                App.toggleChannel(channelRow.modelData.id);
                         }
+                    }
+                }
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.largeIncreased
+            text: I18n.t("Скрытые каналы не участвуют")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.label.small
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
+
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.largeIncreased
+            text: I18n.t("Язык")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.label.medium
+        }
+
+        SettingGroup {
+            SettingRow {
+                label: I18n.t("Язык")
+                first: true
+                last: true
+
+                CsSegmentedButtons {
+                    options: root.langOptions
+                    value: App.settings.lang
+                    onSelected: value => App.updateSetting("lang", value)
+                }
+            }
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
+
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.largeIncreased
+            text: I18n.t("Очистить последний отчёт")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.label.medium
+        }
+
+        SettingGroup {
+            SettingRow {
+                label: I18n.t("Очистить последний отчёт")
+                description: I18n.t("Удалить сохранённый последний отчёт?")
+                first: true
+                last: !root.confirmClear
+                divided: root.confirmClear
+
+                CsButton {
+                    text: I18n.t("Очистить")
+                    icon: "delete"
+                    danger: true
+                    enabled: !App.running && (App.lastResults || []).length > 0
+                    onClicked: root.confirmClear = true
+                }
+            }
+
+            SettingRow {
+                visible: root.confirmClear
+                label: I18n.t("Удалить сохранённый последний отчёт?")
+                first: false
+                last: true
+                divided: false
+
+                RowLayout {
+                    spacing: Tokens.spacing.small
+
+                    CsButton {
+                        text: I18n.t("Очистить")
+                        icon: "delete"
+                        danger: true
+                        enabled: !App.running
+                        onClicked: {
+                            root.confirmClear = false;
+                            App.clearReport();
+                        }
+                    }
+
+                    CsButton {
+                        text: I18n.t("Отмена")
+                        flat: true
+                        onClicked: root.confirmClear = false
                     }
                 }
             }
         }
     }
 
-    // --- Language ------------------------------------------------------------
-    Card {
-        title: I18n.t("Язык")
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
 
-        CsSegmentedButtons {
-            options: root.langOptions
-            value: App.settings.lang
-            onSelected: value => App.updateSetting("lang", value)
-        }
-    }
-
-    // --- Data ----------------------------------------------------------------
-    Card {
-        title: I18n.t("Очистить последний отчёт")
-        subtitle: I18n.t("Удалить сохранённый последний отчёт?")
-
-        ColumnLayout {
-            visible: !root.confirmClear
+        Text {
             Layout.fillWidth: true
-            spacing: Tokens.spacing.small
-
-            CsButton {
-                text: I18n.t("Очистить последний отчёт")
-                icon: "delete"
-                danger: true
-                enabled: !App.running && (App.lastResults || []).length > 0
-                onClicked: root.confirmClear = true
-            }
+            Layout.leftMargin: Tokens.padding.largeIncreased
+            text: I18n.t("О приложении")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.label.medium
         }
 
-        Flow {
-            visible: root.confirmClear
-            Layout.fillWidth: true
-            spacing: Tokens.spacing.small
-
-            CsButton {
-                text: I18n.t("Очистить")
-                icon: "delete"
-                danger: true
-                onClicked: {
-                    root.confirmClear = false;
-                    App.clearReport();
-                }
-            }
-
-            CsButton {
-                text: I18n.t("Отмена")
-                flat: true
-                onClicked: root.confirmClear = false
-            }
-        }
-    }
-
-    // --- About ---------------------------------------------------------------
-    Card {
-        title: I18n.t("О приложении")
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Tokens.spacing.medium
-
-            Rectangle {
-                implicitWidth: Tokens.font.icon.large.pointSize * 2.2
-                implicitHeight: implicitWidth
-                radius: Tokens.rounding.large
-                color: Colours.colours.primaryContainer
+        SettingGroup {
+            SettingRow {
+                label: "Caelestia VPN Bench"
+                description: I18n.t("Проверка скорости и качества VPN-подключений")
+                first: true
+                divided: true
 
                 CsIcon {
-                    anchors.centerIn: parent
                     text: "speed"
-                    fill: 1
-                    color: Colours.colours.onPrimaryContainer
+                    color: Colours.colours.primary
                     fontStyle: Tokens.font.icon.large
                 }
             }
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
+            SettingRow {
+                label: I18n.t("Версия")
+                description: "GPL-3.0-or-later"
+                last: true
 
                 Text {
-                    Layout.fillWidth: true
-                    text: "Caelestia VPN Bench"
+                    text: App.version !== "" ? App.version : I18n.appVersion
                     color: Colours.colours.onSurface
-                    font: Tokens.font.title.small
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: I18n.t("Проверка скорости и качества VPN-подключений")
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: I18n.t("Версия") + " " + (App.version || I18n.appVersion)
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.label.medium
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: "GPL-3.0-or-later"
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
+                    font: Tokens.font.body.medium
                 }
             }
         }

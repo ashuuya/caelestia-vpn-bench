@@ -1,20 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 switch on the Caelestia palette. `checked` is the model owned by the
-// page; the thumb follows `shown` so a click never breaks the model binding.
+// MD3 switch with the Caelestia motion; accepts its current value with an
+// animation every time a page is created.
 
 import QtQuick
-pragma ComponentBehavior: Bound
 import Caelestia.Config
 
 Item {
     id: root
 
     property bool checked: false
-    property bool shown: checked
-    signal toggled(bool value)
-
+    property bool shown: false
+    property bool animate: false
     readonly property bool pressed: area.pressed
+    readonly property bool hovered: area.containsMouse
+    property string accessibleName: ""
+
+    signal toggled(bool value)
 
     implicitWidth: track.implicitWidth
     implicitHeight: track.implicitHeight
@@ -23,7 +25,19 @@ Item {
     opacity: root.enabled ? 1 : 0.38
     activeFocusOnTab: true
 
-    onCheckedChanged: root.shown = root.checked
+    onCheckedChanged: {
+        if (root.animate)
+            root.shown = root.checked;
+    }
+
+    Component.onCompleted: {
+        root.shown = false;
+        root.animate = true;
+        Qt.callLater(() => {
+            if (root.animate)
+                root.shown = root.checked;
+        });
+    }
 
     function toggle(): void {
         if (!root.enabled)
@@ -36,13 +50,16 @@ Item {
         id: track
 
         anchors.fill: parent
+
         readonly property real knobSize: root.height - Tokens.padding.extraSmall
+        readonly property color onColor: Colours.colours.primary
+        readonly property color offColor: Colours.layer(Colours.colours.surfaceContainerHighest, 1)
 
         implicitWidth: implicitHeight * 1.7
         implicitHeight: Tokens.font.body.medium.pointSize + Tokens.padding.small * 2
-
         radius: Tokens.rounding.full
-        color: root.shown ? Colours.colours.primary : Colours.layer(Colours.colours.surfaceContainerHighest, 1)
+        color: root.enabled ? (root.shown ? track.onColor : track.offColor)
+                            : (root.shown ? Qt.alpha(track.onColor, 0.5) : Colours.layer(Colours.colours.surfaceContainerHighest, 1))
 
         Behavior on color {
             ColorAnimation {
@@ -54,14 +71,25 @@ Item {
         Rectangle {
             id: knob
 
-            x: root.shown ? track.width - width - Tokens.padding.extraSmall / 2 : Tokens.padding.extraSmall / 2
-            width: track.knobSize
+            readonly property real baseWidth: track.knobSize * (root.pressed ? 1.2 : 1)
+
+            x: root.shown ? track.width - width - Tokens.padding.extraSmall / 2
+                          : Tokens.padding.extraSmall / 2
+            width: root.pressed ? baseWidth : track.knobSize
             height: track.knobSize
             anchors.verticalCenter: parent.verticalCenter
             radius: Tokens.rounding.full
-            color: root.shown ? Colours.colours.onPrimary : Colours.layer(Colours.colours.outline, 2)
+            color: root.enabled ? (root.shown ? Colours.colours.onPrimary : Colours.layer(Colours.colours.outline, 2))
+                                : (root.shown ? Colours.colours.onPrimary : Qt.alpha(Colours.colours.onSurface, 0.38))
 
             Behavior on x {
+                NumberAnimation {
+                    duration: Tokens.anim.durations.expressiveFastSpatial
+                    easing: Tokens.anim.expressiveFastSpatial
+                }
+            }
+
+            Behavior on width {
                 NumberAnimation {
                     duration: Tokens.anim.durations.expressiveFastSpatial
                     easing: Tokens.anim.expressiveFastSpatial
@@ -74,14 +102,43 @@ Item {
                     easing: Tokens.anim.expressiveFastEffects
                 }
             }
-        }
 
-        CsIcon {
-            anchors.centerIn: knob
-            visible: root.shown
-            text: "check"
-            color: Colours.colours.primary
-            fontStyle: Tokens.font.icon.small
+            Rectangle {
+                anchors.fill: parent
+                radius: Tokens.rounding.full
+                color: Colours.colours.onSurface
+                opacity: root.enabled ? (root.pressed ? 0.1 : root.hovered ? 0.08 : 0) : 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveDefaultEffects
+                        easing: Tokens.anim.expressiveDefaultEffects
+                    }
+                }
+            }
+
+            CsIcon {
+                anchors.centerIn: parent
+                text: "check"
+                color: root.shown ? Colours.colours.primary : Colours.colours.onSurfaceVariant
+                fontStyle: Tokens.font.icon.small
+                opacity: root.shown ? 1 : 0
+                scale: root.shown ? 1 : 0.5
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveFastEffects
+                        easing: Tokens.anim.expressiveFastEffects
+                    }
+                }
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveFastSpatial
+                        easing: Tokens.anim.expressiveFastSpatial
+                    }
+                }
+            }
         }
     }
 
@@ -91,6 +148,7 @@ Item {
         anchors.fill: parent
         enabled: root.enabled
         cursorShape: Qt.PointingHandCursor
+        hoverEnabled: true
         onClicked: root.toggle()
     }
 

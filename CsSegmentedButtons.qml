@@ -22,9 +22,25 @@ Item {
     // [{ value, text, icon }]
     property var options: []
     property string value: ""
+    property string shownValue: ""
+    property bool animateIn: false
     property int focusIndex: Math.max(0, root.options.findIndex(o => o.value === root.value))
 
     signal selected(string value)
+
+    onValueChanged: {
+        if (root.animateIn)
+            root.shownValue = root.value;
+    }
+
+    Component.onCompleted: {
+        root.shownValue = "";
+        root.animateIn = true;
+        Qt.callLater(() => {
+            if (root.animateIn)
+                root.shownValue = root.value;
+        });
+    }
 
     property bool fillWidth: true
     readonly property real segmentHeight: Tokens.padding.extraLarge + Tokens.padding.largeIncreased
@@ -58,6 +74,7 @@ Item {
             root.focusIndex = (root.focusIndex + 1) % n;
             event.accepted = true;
         } else if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.shownValue = root.options[root.focusIndex].value;
             root.selected(root.options[root.focusIndex].value);
             event.accepted = true;
         }
@@ -79,7 +96,7 @@ Item {
                 required property var modelData
                 required property int index
 
-                readonly property bool current: root.value === segment.modelData.value
+                readonly property bool current: root.shownValue === segment.modelData.value
                 readonly property bool first: segment.index === 0
                 readonly property bool last: segment.index === root.count - 1
                 // Connected groups keep the outer ends round and the inner corners
@@ -125,6 +142,7 @@ Item {
                     onClicked: {
                         root.focusIndex = segment.index;
                         root.forceActiveFocus();
+                        root.shownValue = segment.modelData.value;
                         root.selected(segment.modelData.value);
                     }
                 }
@@ -162,6 +180,15 @@ Item {
                             }
                         }
                     }
+                }
+            }
+            opacity: root.ready ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.duration
+                    easing: Tokens.anim.expressiveFastEffects
                 }
             }
         }

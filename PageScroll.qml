@@ -75,6 +75,6 @@ Flickable {
 
         x: Math.max(0, (root.width - Math.min(root.width, Tokens.sizes.nexus.maxContentWidth)) / 2)
         width: Math.min(root.width, Tokens.sizes.nexus.maxContentWidth)
-        spacing: Tokens.spacing.medium
+        spacing: Tokens.spacing.extraLargeIncreased
     }
 }

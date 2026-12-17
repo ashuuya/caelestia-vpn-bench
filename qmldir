@@ -6,6 +6,7 @@ singleton Colours 1.0 Colours.qml
 singleton I18n 1.0 I18n.qml
 
 Card 1.0 Card.qml
+ConnectedRect 1.0 ConnectedRect.qml
 CsButton 1.0 CsButton.qml
 CsComboBox 1.0 CsComboBox.qml
 CsFadeMask 1.0 CsFadeMask.qml
@@ -25,4 +26,6 @@ PageStatistics 1.0 PageStatistics.qml
 PaletteError 1.0 PaletteError.qml
 Rail 1.0 Rail.qml
 ResultsTable 1.0 ResultsTable.qml
+SettingGroup 1.0 SettingGroup.qml
+SettingRow 1.0 SettingRow.qml
 SpeedGauge 1.0 SpeedGauge.qml
