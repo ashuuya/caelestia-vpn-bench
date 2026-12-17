@@ -280,20 +280,32 @@ PageScroll {
     }
 
     // --- Results -------------------------------------------------------------
-    Card {
-        title: I18n.t("Результаты")
-        subtitle: {
-            if (App.running)
-                return I18n.t("Выполняется…");
-            if ((root.displayResults || []).length === 0)
-                return I18n.t("Нет сохранённых результатов");
-            const preset = root.presetOptions.find(o => o.value === App.lastPreset);
-            let sub = I18n.t("Последний отчёт");
-            if (preset)
-                sub += " · " + I18n.t("Пресет последнего отчёта") + ": " + preset.text;
-            if (App.finalSummary !== "")
-                sub += " · " + I18n.t("Текущее подключение") + ": " + App.finalSummary;
-            return sub;
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.extraSmall
+
+        SectionHeader { text: I18n.t("Результаты") }
+
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.small
+            Layout.bottomMargin: Tokens.spacing.extraSmall
+            text: {
+                if (App.running)
+                    return I18n.t("Выполняется…");
+                if ((root.displayResults || []).length === 0)
+                    return I18n.t("Нет сохранённых результатов");
+                const preset = root.presetOptions.find(o => o.value === App.lastPreset);
+                let sub = I18n.t("Последний отчёт");
+                if (preset)
+                    sub += " · " + I18n.t("Пресет последнего отчёта") + ": " + preset.text;
+                if (App.finalSummary !== "")
+                    sub += " · " + I18n.t("Текущее подключение") + ": " + App.finalSummary;
+                return sub;
+            }
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+            wrapMode: Text.Wrap
         }
 
         ColumnLayout {
@@ -316,6 +328,7 @@ PageScroll {
                 text: I18n.t("Нет сохранённых результатов")
                 color: Colours.colours.onSurface
                 font: Tokens.font.body.large
+                wrapMode: Text.Wrap
             }
 
             Text {
@@ -324,6 +337,7 @@ PageScroll {
                 text: I18n.t("Запустите первый замер")
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
+                wrapMode: Text.Wrap
             }
 
             CsButton {
@@ -397,7 +411,7 @@ PageScroll {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
-                SettingGroup {
+                SegmentedList {
                     id: channelColumn
                     width: parent.width
 
@@ -421,7 +435,6 @@ PageScroll {
                             }
                             first: chRow.index === 0
                             last: chRow.index === App.targets.length - 1
-                            divided: chRow.index < App.targets.length - 1
                             interactive: true
                             onClicked: App.toggleChannel(chRow.modelData.id)
 

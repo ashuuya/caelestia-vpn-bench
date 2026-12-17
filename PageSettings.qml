@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Settings page: segmented Nexus-style groups with connected rows.
+// Settings page: Caelestia Nexus segmented lists (2 px apart connected rows).
 
 import QtQuick
 import QtQuick.Layouts
@@ -35,17 +35,11 @@ PageScroll {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: Tokens.spacing.small
+        spacing: Tokens.spacing.extraSmall
 
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.largeIncreased
-            text: I18n.t("Замер")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.medium
-        }
+        SectionHeader { text: I18n.t("Замер") }
 
-        SettingGroup {
+        SegmentedList {
             SettingRow {
                 label: I18n.t("Включить лучший после замера")
                 description: I18n.t("Автолучший")
@@ -65,7 +59,6 @@ PageScroll {
 
             SettingRow {
                 label: I18n.t("Тип маршрутизации")
-                divided: true
 
                 CsComboBox {
                     options: root.modeOptions
@@ -77,7 +70,6 @@ PageScroll {
 
             SettingRow {
                 label: I18n.t("Пресет оценки")
-                divided: true
 
                 CsComboBox {
                     options: root.presetOptions
@@ -90,7 +82,6 @@ PageScroll {
             SettingRow {
                 label: I18n.t("Длительность замера")
                 description: I18n.t("Быстрый режим сокращает прогрев и окно измерения.")
-                divided: true
 
                 CsComboBox {
                     options: root.durationOptions
@@ -116,19 +107,15 @@ PageScroll {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: Tokens.spacing.small
+        spacing: Tokens.spacing.extraSmall
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.largeIncreased
-            Layout.rightMargin: Tokens.padding.small
             spacing: Tokens.spacing.small
 
-            Text {
+            SectionHeader {
                 Layout.fillWidth: true
                 text: I18n.t("Каналы")
-                color: Colours.colours.onSurfaceVariant
-                font: Tokens.font.label.medium
             }
 
             CsButton {
@@ -146,7 +133,7 @@ PageScroll {
             }
         }
 
-        SettingGroup {
+        SegmentedList {
             Repeater {
                 model: App.targets
 
@@ -169,7 +156,6 @@ PageScroll {
                     }
                     first: channelRow.index === 0
                     last: channelRow.index === App.targets.length - 1
-                    divided: channelRow.index < App.targets.length - 1
                     interactive: !App.running
                     onClicked: {
                         if (!App.running)
@@ -190,26 +176,21 @@ PageScroll {
 
         Text {
             Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.largeIncreased
+            Layout.leftMargin: Tokens.padding.small
             text: I18n.t("Скрытые каналы не участвуют")
             color: Colours.colours.onSurfaceVariant
             font: Tokens.font.label.small
+            wrapMode: Text.Wrap
         }
     }
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: Tokens.spacing.small
+        spacing: Tokens.spacing.extraSmall
 
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.largeIncreased
-            text: I18n.t("Язык")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.medium
-        }
+        SectionHeader { text: I18n.t("Язык") }
 
-        SettingGroup {
+        SegmentedList {
             SettingRow {
                 label: I18n.t("Язык")
                 first: true
@@ -226,23 +207,17 @@ PageScroll {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: Tokens.spacing.small
+        spacing: Tokens.spacing.extraSmall
 
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.largeIncreased
-            text: I18n.t("Очистить последний отчёт")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.medium
-        }
+        SectionHeader { text: I18n.t("Очистить последний отчёт") }
 
-        SettingGroup {
+        SegmentedList {
             SettingRow {
+                visible: !root.confirmClear
                 label: I18n.t("Очистить последний отчёт")
                 description: I18n.t("Удалить сохранённый последний отчёт?")
                 first: true
-                last: !root.confirmClear
-                divided: root.confirmClear
+                last: true
 
                 CsButton {
                     text: I18n.t("Очистить")
@@ -256,9 +231,8 @@ PageScroll {
             SettingRow {
                 visible: root.confirmClear
                 label: I18n.t("Удалить сохранённый последний отчёт?")
-                first: false
+                first: true
                 last: true
-                divided: false
 
                 RowLayout {
                     spacing: Tokens.spacing.small
@@ -286,22 +260,15 @@ PageScroll {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: Tokens.spacing.small
+        spacing: Tokens.spacing.extraSmall
 
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.largeIncreased
-            text: I18n.t("О приложении")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.medium
-        }
+        SectionHeader { text: I18n.t("О приложении") }
 
-        SettingGroup {
+        SegmentedList {
             SettingRow {
                 label: "Caelestia VPN Bench"
                 description: I18n.t("Проверка скорости и качества VPN-подключений")
                 first: true
-                divided: true
 
                 CsIcon {
                     text: "speed"

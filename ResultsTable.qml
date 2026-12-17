@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Benchmark results: one table with status badges and row actions; collapses
-// to a narrow two-line list when the content area is too small.
+// Benchmark results as a Nexus segmented list: connected rows, 2 px gaps,
+// hover/clip per row, wide table or narrow stacked content.
 
 import QtQuick
 import QtQuick.Layouts
@@ -15,7 +15,7 @@ ColumnLayout {
     property int openMenuIndex: -1
 
     Layout.fillWidth: true
-    spacing: 0
+    spacing: Tokens.spacing.extraSmall
 
     readonly property bool wide: root.width >= Tokens.font.label.small.pointSize * 56
 
@@ -54,310 +54,305 @@ ColumnLayout {
         return Colours.colours.onErrorContainer;
     }
 
-    function totalCount() {
-        return (root.results || []).length;
-    }
-
-    // Header (wide only).
-    Rectangle {
-        visible: root.wide && root.totalCount() > 0
+    // Header labels (not a list row).
+    RowLayout {
+        visible: root.wide && (root.results || []).length > 0
         Layout.fillWidth: true
-        implicitHeight: Tokens.font.label.small.pointSize * 2.6
-        radius: Tokens.rounding.small
-        color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
+        Layout.leftMargin: Tokens.padding.largeIncreased
+        Layout.rightMargin: Tokens.padding.largeIncreased
+        spacing: Tokens.spacing.small
 
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Tokens.padding.medium
-            anchors.rightMargin: Tokens.padding.small
-            spacing: Tokens.spacing.small
-
-            Text { Layout.fillWidth: true; Layout.preferredWidth: Tokens.font.label.small.pointSize * 16; text: I18n.t("Канал"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; elide: Text.ElideRight }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.2; text: I18n.t("Статус"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.4; horizontalAlignment: Text.AlignRight; text: I18n.t("Оценка"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: I18n.t("Загрузка"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: I18n.t("Отдача"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.6; horizontalAlignment: Text.AlignRight; text: I18n.t("Пинг"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.8; horizontalAlignment: Text.AlignRight; text: I18n.t("Джиттер"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: I18n.t("Потери"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: I18n.t("TTFB"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-            Item { Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.5 }
-        }
+        Text { Layout.fillWidth: true; Layout.preferredWidth: Tokens.font.label.small.pointSize * 16; text: I18n.t("Канал"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.2; text: I18n.t("Статус"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.4; horizontalAlignment: Text.AlignRight; text: I18n.t("Оценка"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: I18n.t("Загрузка"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: I18n.t("Отдача"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.6; horizontalAlignment: Text.AlignRight; text: I18n.t("Пинг"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.8; horizontalAlignment: Text.AlignRight; text: I18n.t("Джиттер"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: I18n.t("Потери"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: I18n.t("TTFB"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
+        Item { Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.5 }
     }
 
-    Repeater {
-        model: root.results
+    SegmentedList {
+        Repeater {
+            model: root.results || []
 
-        delegate: ColumnLayout {
-            id: rowRoot
+            delegate: ColumnLayout {
+                id: rowWrap
 
-            required property var modelData
-            required property int index
+                required property var modelData
+                required property int index
 
-            readonly property var r: rowRoot.modelData
-            readonly property bool menuOpen: root.openMenuIndex === rowRoot.index
+                readonly property var r: rowWrap.modelData
+                readonly property bool menuOpen: root.openMenuIndex === rowWrap.index
 
-            Layout.fillWidth: true
-            spacing: 0
-
-            Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: (root.wide ? wideRow.implicitHeight : narrowRow.implicitHeight) + Tokens.padding.medium * 2
-                radius: Tokens.rounding.medium
-                color: rowMouse.containsMouse || rowRoot.menuOpen
-                    ? Colours.layer(Colours.colours.surfaceContainerHigh, 2)
-                    : "transparent"
+                spacing: Tokens.spacing.extraSmall / 2
 
-                MouseArea {
-                    id: rowMouse
+                ConnectedRect {
+                    id: rowRect
 
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton) {
-                            root.openMenuIndex = rowRoot.menuOpen ? -1 : rowRoot.index;
-                        } else {
-                            root.openMenuIndex = -1;
+                    Layout.fillWidth: true
+                    first: rowWrap.index === 0
+                    last: rowWrap.index === (root.results || []).length - 1
+                    implicitHeight: (root.wide ? wideRow.implicitHeight : narrowRow.implicitHeight) + Tokens.padding.medium * 2
+
+                    CsStateLayer {
+                        anchors.fill: parent
+                        topLeftRadius: rowRect.topLeftRadius
+                        topRightRadius: rowRect.topRightRadius
+                        bottomLeftRadius: rowRect.bottomLeftRadius
+                        bottomRightRadius: rowRect.bottomRightRadius
+                        onClicked: root.openMenuIndex = -1
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: root.openMenuIndex = rowWrap.menuOpen ? -1 : rowWrap.index
+                    }
+
+                    RowLayout {
+                        id: wideRow
+
+                        visible: root.wide
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Tokens.padding.largeIncreased
+                        anchors.rightMargin: Tokens.padding.medium
+                        spacing: Tokens.spacing.small
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 16
+                            spacing: 0
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Tokens.spacing.extraSmall
+
+                                CsIcon {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: rowWrap.r.isDirect ? "lan" : "vpn_lock"
+                                    color: rowWrap.r.isDirect ? Colours.colours.tertiary : Colours.colours.primary
+                                    fontStyle: Tokens.font.icon.small
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: rowWrap.r.name || rowWrap.r.targetId
+                                    color: Colours.colours.onSurface
+                                    font: Tokens.font.body.medium
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            Text {
+                                visible: rowWrap.r.error !== ""
+                                Layout.fillWidth: true
+                                text: rowWrap.r.error
+                                color: Colours.colours.error
+                                font: Tokens.font.label.small
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.2
+                            Layout.preferredHeight: badgeText.implicitHeight + Tokens.padding.extraSmall * 2
+                            radius: Tokens.rounding.full
+                            color: root.statusBg(rowWrap.r.status)
+
+                            Text {
+                                id: badgeText
+                                anchors.centerIn: parent
+                                text: root.statusLabel(rowWrap.r.status)
+                                color: root.statusFg(rowWrap.r.status)
+                                font: Tokens.font.label.small
+                            }
+                        }
+
+                        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.4; horizontalAlignment: Text.AlignRight; text: root.fmt(rowWrap.r.score); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
+                        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: root.fmt(rowWrap.r.down); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
+                        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: root.fmt(rowWrap.r.up); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
+                        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.6; horizontalAlignment: Text.AlignRight; text: root.fmt(rowWrap.r.ping, 0); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
+                        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.8; horizontalAlignment: Text.AlignRight; text: root.fmt(rowWrap.r.jitter, 1); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
+                        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: root.fmt(rowWrap.r.loss, 1); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
+                        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: root.fmt(rowWrap.r.ttfb, 0); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
+
+                        RowLayout {
+                            Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.5
+                            spacing: 0
+
+                            CsButton {
+                                icon: "play_arrow"
+                                flat: true
+                                enabled: !root.busy
+                                onClicked: App.runSingle(rowWrap.r.targetId)
+                            }
+
+                            CsButton {
+                                icon: "more_vert"
+                                flat: true
+                                onClicked: root.openMenuIndex = rowWrap.menuOpen ? -1 : rowWrap.index
+                            }
                         }
                     }
-                }
-
-                RowLayout {
-                    id: wideRow
-
-                    visible: root.wide
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Tokens.padding.medium
-                    anchors.rightMargin: Tokens.padding.small
-                    spacing: Tokens.spacing.small
 
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 16
-                        spacing: 0
+                        id: narrowRow
+
+                        visible: !root.wide
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Tokens.padding.largeIncreased
+                        anchors.rightMargin: Tokens.padding.largeIncreased
+                        spacing: Tokens.spacing.extraSmall
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: Tokens.spacing.extraSmall
+                            spacing: Tokens.spacing.small
 
                             CsIcon {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: rowRoot.r.isDirect ? "lan" : "vpn_lock"
-                                color: rowRoot.r.isDirect ? Colours.colours.tertiary : Colours.colours.primary
+                                text: rowWrap.r.isDirect ? "lan" : "vpn_lock"
+                                color: rowWrap.r.isDirect ? Colours.colours.tertiary : Colours.colours.primary
                                 fontStyle: Tokens.font.icon.small
                             }
 
                             Text {
                                 Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: rowRoot.r.name || rowRoot.r.targetId
+                                text: rowWrap.r.name || rowWrap.r.targetId
                                 color: Colours.colours.onSurface
                                 font: Tokens.font.body.medium
                                 wrapMode: Text.Wrap
                             }
+
+                            Rectangle {
+                                Layout.preferredWidth: badgeText2.implicitWidth + Tokens.padding.small * 2
+                                Layout.preferredHeight: badgeText2.implicitHeight + Tokens.padding.extraSmall * 2
+                                radius: Tokens.rounding.full
+                                color: root.statusBg(rowWrap.r.status)
+
+                                Text {
+                                    id: badgeText2
+                                    anchors.centerIn: parent
+                                    text: root.statusLabel(rowWrap.r.status)
+                                    color: root.statusFg(rowWrap.r.status)
+                                    font: Tokens.font.label.small
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Tokens.spacing.small
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: I18n.t("Оценка") + " " + root.fmt(rowWrap.r.score)
+                                color: Colours.colours.onSurface
+                                font: Tokens.font.label.medium
+                                wrapMode: Text.Wrap
+                            }
+
+                            CsButton {
+                                icon: "play_arrow"
+                                flat: true
+                                enabled: !root.busy
+                                onClicked: App.runSingle(rowWrap.r.targetId)
+                            }
+
+                            CsButton {
+                                icon: "more_vert"
+                                flat: true
+                                onClicked: root.openMenuIndex = rowWrap.menuOpen ? -1 : rowWrap.index
+                            }
                         }
 
                         Text {
-                            visible: rowRoot.r.error !== ""
                             Layout.fillWidth: true
-                            text: rowRoot.r.error
+                            text: `${I18n.t("Загрузка")} ${root.fmt(rowWrap.r.down)} · ${I18n.t("Отдача")} ${root.fmt(rowWrap.r.up)} ${I18n.t("Мбит/с")} · ${I18n.t("Пинг")} ${root.fmt(rowWrap.r.ping, 0)} ${I18n.t("мс")} · ${I18n.t("Джиттер")} ${root.fmt(rowWrap.r.jitter, 1)} ${I18n.t("мс")}`
+                            color: Colours.colours.onSurfaceVariant
+                            font: Tokens.font.label.small
+                            wrapMode: Text.Wrap
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: `${I18n.t("Потери")} ${root.fmt(rowWrap.r.loss, 1)}% · ${I18n.t("TTFB")} ${root.fmt(rowWrap.r.ttfb, 0)} ${I18n.t("мс")}`
+                            color: Colours.colours.onSurfaceVariant
+                            font: Tokens.font.label.small
+                            wrapMode: Text.Wrap
+                        }
+
+                        Text {
+                            visible: rowWrap.r.error !== ""
+                            Layout.fillWidth: true
+                            text: rowWrap.r.error
                             color: Colours.colours.error
                             font: Tokens.font.label.small
                             wrapMode: Text.Wrap
                         }
                     }
+                }
 
-                    Rectangle {
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.2
-                        Layout.preferredHeight: badgeText.implicitHeight + Tokens.padding.extraSmall * 2
-                        radius: Tokens.rounding.full
-                        color: root.statusBg(rowRoot.r.status)
+                // Inline row context menu.
+                ConnectedRect {
+                    visible: rowWrap.menuOpen
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.min(root.width, Tokens.font.body.medium.pointSize * 30)
+                    Layout.alignment: Qt.AlignRight
+                    implicitHeight: ctxCol.implicitHeight + Tokens.padding.small * 2
 
-                        Text {
-                            id: badgeText
-                            anchors.centerIn: parent
-                            text: root.statusLabel(rowRoot.r.status)
-                            color: root.statusFg(rowRoot.r.status)
-                            font: Tokens.font.label.small
-                        }
-                    }
+                    ColumnLayout {
+                        id: ctxCol
 
-                    Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.4; horizontalAlignment: Text.AlignRight; text: root.fmt(rowRoot.r.score); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
-                    Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: root.fmt(rowRoot.r.down); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
-                    Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.6; horizontalAlignment: Text.AlignRight; text: root.fmt(rowRoot.r.up); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
-                    Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.6; horizontalAlignment: Text.AlignRight; text: root.fmt(rowRoot.r.ping, 0); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
-                    Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.8; horizontalAlignment: Text.AlignRight; text: root.fmt(rowRoot.r.jitter, 1); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
-                    Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: root.fmt(rowRoot.r.loss, 1); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
-                    Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 3.0; horizontalAlignment: Text.AlignRight; text: root.fmt(rowRoot.r.ttfb, 0); color: Colours.colours.onSurface; font: Tokens.font.label.medium }
-
-                    RowLayout {
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.5
-                        spacing: 0
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: Tokens.padding.small
+                        spacing: Tokens.spacing.extraSmall
 
                         CsButton {
+                            Layout.fillWidth: true
+                            text: I18n.t("Только этот")
                             icon: "play_arrow"
                             flat: true
                             enabled: !root.busy
-                            onClicked: App.runSingle(rowRoot.r.targetId)
-                        }
-
-                        CsButton {
-                            icon: "more_vert"
-                            flat: true
-                            onClicked: root.openMenuIndex = rowRoot.menuOpen ? -1 : rowRoot.index
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    id: narrowRow
-
-                    visible: !root.wide
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Tokens.padding.medium
-                    anchors.rightMargin: Tokens.padding.medium
-                    spacing: Tokens.spacing.extraSmall
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Tokens.spacing.small
-
-                        CsIcon {
-                            text: rowRoot.r.isDirect ? "lan" : "vpn_lock"
-                            color: rowRoot.r.isDirect ? Colours.colours.tertiary : Colours.colours.primary
-                            fontStyle: Tokens.font.icon.small
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: rowRoot.r.name || rowRoot.r.targetId
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.body.medium
-                            wrapMode: Text.Wrap
-                        }
-
-                        Rectangle {
-                            Layout.preferredWidth: badgeText2.implicitWidth + Tokens.padding.small * 2
-                            Layout.preferredHeight: badgeText2.implicitHeight + Tokens.padding.extraSmall * 2
-                            radius: Tokens.rounding.full
-                            color: root.statusBg(rowRoot.r.status)
-
-                            Text {
-                                id: badgeText2
-                                anchors.centerIn: parent
-                                text: root.statusLabel(rowRoot.r.status)
-                                color: root.statusFg(rowRoot.r.status)
-                                font: Tokens.font.label.small
+                            onClicked: {
+                                root.openMenuIndex = -1;
+                                App.runSingle(rowWrap.r.targetId);
                             }
                         }
 
-                        Text {
-                            text: I18n.t("Оценка") + " " + root.fmt(rowRoot.r.score)
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.label.medium
+                        CsButton {
+                            Layout.fillWidth: true
+                            text: I18n.t("Подробнее")
+                            icon: "insights"
+                            flat: true
+                            onClicked: {
+                                root.openMenuIndex = -1;
+                                App.profileId = rowWrap.r.targetId;
+                                App.setStatsTab("provider");
+                                App.page = "stats";
+                            }
                         }
 
                         CsButton {
-                            icon: "play_arrow"
+                            Layout.fillWidth: true
+                            text: App.selectedIds.indexOf(rowWrap.r.targetId) >= 0
+                                ? I18n.t("Скрыть канал")
+                                : I18n.t("Показать канал")
+                            icon: App.selectedIds.indexOf(rowWrap.r.targetId) >= 0 ? "visibility_off" : "visibility"
                             flat: true
-                            enabled: !root.busy
-                            onClicked: App.runSingle(rowRoot.r.targetId)
-                        }
-
-                        CsButton {
-                            icon: "more_vert"
-                            flat: true
-                            onClicked: root.openMenuIndex = rowRoot.menuOpen ? -1 : rowRoot.index
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: `${I18n.t("Загрузка")} ${root.fmt(rowRoot.r.down)} · ${I18n.t("Отдача")} ${root.fmt(rowRoot.r.up)} ${I18n.t("Мбит/с")} · ${I18n.t("Пинг")} ${root.fmt(rowRoot.r.ping, 0)} ${I18n.t("мс")} · ${I18n.t("Джиттер")} ${root.fmt(rowRoot.r.jitter, 1)} ${I18n.t("мс")}`
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.label.small
-                        wrapMode: Text.Wrap
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: `${I18n.t("Потери")} ${root.fmt(rowRoot.r.loss, 1)}% · ${I18n.t("TTFB")} ${root.fmt(rowRoot.r.ttfb, 0)} ${I18n.t("мс")}`
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.label.small
-                    }
-
-                    Text {
-                        visible: rowRoot.r.error !== ""
-                        Layout.fillWidth: true
-                        text: rowRoot.r.error
-                        color: Colours.colours.error
-                        font: Tokens.font.label.small
-                        wrapMode: Text.Wrap
-                    }
-                }
-            }
-
-            // Inline row context menu.
-            Rectangle {
-                visible: rowRoot.menuOpen
-                Layout.fillWidth: true
-                Layout.preferredWidth: Math.min(root.width, Tokens.font.body.medium.pointSize * 30)
-                Layout.alignment: Qt.AlignRight
-                implicitHeight: ctxCol.implicitHeight + Tokens.padding.small * 2
-                radius: Tokens.rounding.medium
-                color: Colours.colours.surfaceContainerHighest
-                border.width: 1
-                border.color: Colours.colours.outlineVariant
-
-                ColumnLayout {
-                    id: ctxCol
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Tokens.padding.small
-                    spacing: Tokens.spacing.extraSmall
-
-                    CsButton {
-                        Layout.fillWidth: true
-                        text: I18n.t("Только этот")
-                        icon: "play_arrow"
-                        flat: true
-                        enabled: !root.busy
-                        onClicked: {
-                            root.openMenuIndex = -1;
-                            App.runSingle(rowRoot.r.targetId);
-                        }
-                    }
-
-                    CsButton {
-                        Layout.fillWidth: true
-                        text: I18n.t("Подробнее")
-                        icon: "insights"
-                        flat: true
-                        onClicked: {
-                            root.openMenuIndex = -1;
-                            App.profileId = rowRoot.r.targetId;
-                            App.setStatsTab("provider");
-                            App.page = "stats";
-                        }
-                    }
-
-                    CsButton {
-                        Layout.fillWidth: true
-                        text: App.selectedIds.indexOf(rowRoot.r.targetId) >= 0
-                            ? I18n.t("Скрыть канал")
-                            : I18n.t("Показать канал")
-                        icon: App.selectedIds.indexOf(rowRoot.r.targetId) >= 0 ? "visibility_off" : "visibility"
-                        flat: true
-                        onClicked: {
-                            root.openMenuIndex = -1;
-                            App.toggleChannel(rowRoot.r.targetId);
+                            onClicked: {
+                                root.openMenuIndex = -1;
+                                App.toggleChannel(rowWrap.r.targetId);
+                            }
                         }
                     }
                 }

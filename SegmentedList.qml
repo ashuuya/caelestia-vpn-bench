@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Segmented list container, like Caelestia Nexus settings: connected rows
-// separated by half an extra-small spacing step.
+// Nexus segmented list container: rows are direct children, 2 px apart, with
+// no background of its own.
 
 import QtQuick
 import QtQuick.Layouts

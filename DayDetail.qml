@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Detail of one selected day: summary, median per provider, and every run.
-// Rows stack on narrow widths so no text is clipped.
+// Detail of one selected day: summary, providers and runs as Nexus segmented
+// lists with wrapped content.
 
 import QtQuick
 import QtQuick.Layouts
@@ -76,10 +76,7 @@ ColumnLayout {
             }
         }
 
-        Flow {
-            Layout.fillWidth: true
-            spacing: Tokens.spacing.small
-
+        SegmentedList {
             Repeater {
                 model: [
                     { label: I18n.t("Оценка"), value: root.fmt(root.detail.score) },
@@ -88,138 +85,183 @@ ColumnLayout {
                     { label: I18n.t("Пинг"), value: root.fmt(root.detail.ping) + " " + I18n.t("мс") }
                 ]
 
-                delegate: Rectangle {
+                delegate: ConnectedRect {
+                    id: metricRow
+
                     required property var modelData
-                    implicitWidth: metricText.implicitWidth + Tokens.padding.medium * 2
-                    implicitHeight: metricText.implicitHeight + Tokens.padding.small * 2
-                    radius: Tokens.rounding.medium
-                    color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
+                    required property int index
+                    readonly property int count: 4
 
-                    Text {
-                        id: metricText
-                        anchors.centerIn: parent
-                        text: modelData.label + ": " + modelData.value
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                    }
-                }
-            }
-        }
-
-        Text {
-            Layout.fillWidth: true
-            text: I18n.t("Провайдер")
-            color: Colours.colours.onSurface
-            font: Tokens.font.body.medium
-        }
-
-        Repeater {
-            model: root.detail.providers || []
-
-            delegate: Rectangle {
-                required property var modelData
-
-                Layout.fillWidth: true
-                implicitHeight: provCol.implicitHeight + Tokens.padding.medium * 2
-                radius: Tokens.rounding.medium
-                color: Colours.layer(Colours.colours.surfaceContainerLow, 2)
-
-                ColumnLayout {
-                    id: provCol
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Tokens.padding.medium
-                    spacing: Tokens.spacing.extraSmall
+                    first: metricRow.index === 0
+                    last: metricRow.index === metricRow.count - 1
+                    implicitHeight: metricLayout.implicitHeight + Tokens.padding.medium * 2
 
                     RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Tokens.spacing.small
+                        id: metricLayout
+                        anchors.fill: parent
+                        anchors.leftMargin: Tokens.padding.largeIncreased
+                        anchors.rightMargin: Tokens.padding.largeIncreased
+                        anchors.topMargin: Tokens.padding.medium
+                        anchors.bottomMargin: Tokens.padding.medium
+                        spacing: Tokens.spacing.medium
 
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.name || modelData.target_id
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.body.medium
+                            text: metricRow.modelData.label
+                            color: Colours.colours.onSurfaceVariant
+                            font: Tokens.font.body.small
                             wrapMode: Text.Wrap
                         }
 
                         Text {
-                            text: I18n.t("Замеров") + " " + root.fmt(modelData.runs, 0)
-                            color: Colours.colours.onSurfaceVariant
-                            font: Tokens.font.label.small
+                            text: metricRow.modelData.value
+                            color: Colours.colours.onSurface
+                            font: Tokens.font.body.small
+                            wrapMode: Text.Wrap
                         }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: `${root.fmt(modelData.score)} · ${root.fmt(modelData.down)} / ${root.fmt(modelData.up)} ${I18n.t("Мбит/с")} · ${root.fmt(modelData.ping)} ${I18n.t("мс")}`
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.label.small
-                        wrapMode: Text.Wrap
                     }
                 }
             }
         }
 
-        Text {
-            visible: (root.runs || []).length > 0
+        ColumnLayout {
             Layout.fillWidth: true
-            text: I18n.t("Замеры за день")
-            color: Colours.colours.onSurface
-            font: Tokens.font.body.medium
-        }
+            spacing: Tokens.spacing.extraSmall
 
-        Repeater {
-            model: root.runs || []
+            SectionHeader { text: I18n.t("Провайдер") }
 
-            delegate: ColumnLayout {
-                required property var modelData
+            SegmentedList {
+                Repeater {
+                    model: root.detail.providers || []
 
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
+                    delegate: ConnectedRect {
+                        id: provRow
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Tokens.spacing.small
+                        required property var modelData
+                        required property int index
+                        readonly property int count: (root.detail.providers || []).length
 
-                    Text {
-                        text: modelData.ts ? String(modelData.ts).slice(11, 19) : "—"
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.label.small
-                    }
+                        first: provRow.index === 0
+                        last: provRow.index === provRow.count - 1
+                        implicitHeight: provCol.implicitHeight + Tokens.padding.medium * 2
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: modelData.name || modelData.target_id
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-                    }
+                        ColumnLayout {
+                            id: provCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Tokens.padding.medium
+                            anchors.leftMargin: Tokens.padding.largeIncreased
+                            anchors.rightMargin: Tokens.padding.largeIncreased
+                            spacing: Tokens.spacing.extraSmall
 
-                    Rectangle {
-                        implicitWidth: runBadge.implicitWidth + Tokens.padding.small * 2
-                        implicitHeight: runBadge.implicitHeight + Tokens.padding.extraSmall * 2
-                        radius: Tokens.rounding.full
-                        color: modelData.status === "ok" ? Colours.colours.tertiaryContainer : Colours.colours.errorContainer
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Tokens.spacing.small
 
-                        Text {
-                            id: runBadge
-                            anchors.centerIn: parent
-                            text: root.statusLabel(modelData.status)
-                            color: modelData.status === "ok" ? Colours.colours.onTertiaryContainer : Colours.colours.onErrorContainer
-                            font: Tokens.font.label.small
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: provRow.modelData.name || provRow.modelData.target_id
+                                    color: Colours.colours.onSurface
+                                    font: Tokens.font.body.small
+                                    wrapMode: Text.Wrap
+                                }
+
+                                Text {
+                                    text: I18n.t("Замеров") + " " + root.fmt(provRow.modelData.runs, 0)
+                                    color: Colours.colours.onSurfaceVariant
+                                    font: Tokens.font.label.small
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: `${root.fmt(provRow.modelData.score)} · ${root.fmt(provRow.modelData.down)} / ${root.fmt(provRow.modelData.up)} ${I18n.t("Мбит/с")} · ${root.fmt(provRow.modelData.ping)} ${I18n.t("мс")}`
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
+                                wrapMode: Text.Wrap
+                            }
                         }
                     }
                 }
+            }
+        }
 
-                Text {
-                    Layout.fillWidth: true
-                    text: `${root.fmt(modelData.score)} · ${root.fmt(modelData.down)} / ${root.fmt(modelData.up)} · ${root.fmt(modelData.ping, 0)} ${I18n.t("мс")}`
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
-                    wrapMode: Text.Wrap
+        ColumnLayout {
+            visible: (root.runs || []).length > 0
+            Layout.fillWidth: true
+            spacing: Tokens.spacing.extraSmall
+
+            SectionHeader { text: I18n.t("Замеры за день") }
+
+            SegmentedList {
+                Repeater {
+                    model: root.runs || []
+
+                    delegate: ConnectedRect {
+                        id: runRect
+
+                        required property var modelData
+                        required property int index
+                        readonly property int count: (root.runs || []).length
+
+                        first: runRect.index === 0
+                        last: runRect.index === runRect.count - 1
+                        implicitHeight: runCol.implicitHeight + Tokens.padding.medium * 2
+
+                        ColumnLayout {
+                            id: runCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Tokens.padding.medium
+                            anchors.leftMargin: Tokens.padding.largeIncreased
+                            anchors.rightMargin: Tokens.padding.largeIncreased
+                            spacing: Tokens.spacing.extraSmall
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Tokens.spacing.small
+
+                                Text {
+                                    text: runRect.modelData.ts ? String(runRect.modelData.ts).slice(11, 19) : "—"
+                                    color: Colours.colours.onSurfaceVariant
+                                    font: Tokens.font.label.small
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: runRect.modelData.name || runRect.modelData.target_id
+                                    color: Colours.colours.onSurface
+                                    font: Tokens.font.label.medium
+                                    wrapMode: Text.Wrap
+                                }
+
+                                Rectangle {
+                                    implicitWidth: runBadge.implicitWidth + Tokens.padding.small * 2
+                                    implicitHeight: runBadge.implicitHeight + Tokens.padding.extraSmall * 2
+                                    radius: Tokens.rounding.full
+                                    color: runRect.modelData.status === "ok" ? Colours.colours.tertiaryContainer : Colours.colours.errorContainer
+
+                                    Text {
+                                        id: runBadge
+                                        anchors.centerIn: parent
+                                        text: root.statusLabel(runRect.modelData.status)
+                                        color: runRect.modelData.status === "ok" ? Colours.colours.onTertiaryContainer : Colours.colours.onErrorContainer
+                                        font: Tokens.font.label.small
+                                    }
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: `${root.fmt(runRect.modelData.score)} · ${root.fmt(runRect.modelData.down)} / ${root.fmt(runRect.modelData.up)} · ${root.fmt(runRect.modelData.ping, 0)} ${I18n.t("мс")}`
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
                 }
             }
         }

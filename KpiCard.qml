@@ -21,7 +21,7 @@ Rectangle {
     radius: Tokens.rounding.large
     color: root.accent
         ? Colours.colours.secondaryContainer
-        : Colours.layer(Colours.colours.surfaceContainerLow, 1)
+        : Colours.layer(Colours.colours.surfaceContainer, 1)
 
     ColumnLayout {
         id: col

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Row inside a ConnectedRect group: square inner corners, round outer ends.
+// Segmented list row from Caelestia Nexus: outer corners extraLarge only at
+// the first/last row, inner corners extraSmall, surfaceContainer background.
 
 import QtQuick
 import QtQuick.Layouts
@@ -14,7 +15,7 @@ Rectangle {
 
     Layout.fillWidth: true
     radius: Tokens.rounding.extraLarge
-    color: Colours.layer(Colours.colours.surfaceContainerLow, 1)
+    color: Colours.layer(Colours.colours.surfaceContainer, 1)
     topLeftRadius: root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
     topRightRadius: root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
     bottomLeftRadius: root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall

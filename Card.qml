@@ -16,7 +16,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: outer.implicitHeight + Tokens.padding.large * 2
     radius: Tokens.rounding.large
-    color: Colours.layer(Colours.colours.surfaceContainerLow, 1)
+    color: Colours.layer(Colours.colours.surfaceContainer, 1)
 
     ColumnLayout {
         id: outer

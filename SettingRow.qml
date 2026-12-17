@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Segmented settings/list row, following Caelestia Nexus ToggleRow/SelectRow:
-// own connected surface, outer corners extraLarge and inner corners extraSmall,
-// optional whole-row state layer clipped to the exact shape.
+// Segmented list row following Caelestia Nexus ToggleRow/SelectRow:
+// ConnectedRect geometry, row padding, wrapped label/subtext, optional whole-row
+// StateLayer clipped exactly to the connected shape.
 
 import QtQuick
 import QtQuick.Layouts
@@ -14,16 +14,10 @@ ConnectedRect {
     property string label: ""
     property string description: ""
     property bool interactive: false
-    property bool divided: false
     default property alias control: slot.data
 
     signal clicked()
 
-    color: Colours.layer(Colours.colours.surfaceContainerLow, 1)
-    topLeftRadius: root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-    topRightRadius: root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-    bottomLeftRadius: root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-    bottomRightRadius: root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
     implicitHeight: Math.max(textColumn.implicitHeight, slot.implicitHeight) + Tokens.padding.medium * 2
 
     CsStateLayer {

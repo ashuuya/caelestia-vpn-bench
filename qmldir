@@ -26,6 +26,7 @@ PageStatistics 1.0 PageStatistics.qml
 PaletteError 1.0 PaletteError.qml
 Rail 1.0 Rail.qml
 ResultsTable 1.0 ResultsTable.qml
-SettingGroup 1.0 SettingGroup.qml
 SettingRow 1.0 SettingRow.qml
+SegmentedList 1.0 SegmentedList.qml
+SectionHeader 1.0 SectionHeader.qml
 SpeedGauge 1.0 SpeedGauge.qml
