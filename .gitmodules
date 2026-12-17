@@ -1,0 +1,3 @@
+[submodule "extern/caelestia-palette"]
+	path = extern/caelestia-palette
+	url = https://github.com/ashuuya/caelestia-palette.git

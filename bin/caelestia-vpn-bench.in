@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Wrapper: reuse the running instance when there is one, and make the local
+# backend reachable even when the desktop session PATH lacks ~/.local/bin.
+
+BIN_DIR=$(dirname "$(readlink -f "$0")")
+CONFIG="@CMAKE_INSTALL_PREFIX@/share/caelestia-vpn-bench"
+CAELESTIA_VPN_BENCH_DAEMON="$BIN_DIR/caelestia-vpn-benchd"
+PATH="$BIN_DIR:$PATH"
+export CAELESTIA_VPN_BENCH_DAEMON PATH
+
+if qs -p "$CONFIG" ipc call -- caelestia-vpn-bench show >/dev/null 2>&1; then
+    exit 0
+fi
+
+exec qs -p "$CONFIG"

@@ -1,0 +1,592 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Application state shared by all pages. Talks to the daemon only through
+// Backend; no measurements or statistics are computed in QML.
+
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+Singleton {
+    id: root
+
+    property bool connected: Backend.connected
+    property string version: ""
+    property var targets: []
+    property var snapshot: ({})
+    property string activeSummary: ""
+    property var settings: ({
+        score_preset: "balanced",
+        target_mode: "selective",
+        auto_apply_best: false,
+        direct_mode: "yandex_ru",
+        duration_mode: "standard",
+        lang: "ru",
+        disabled_targets: []
+    })
+    property var selectedIds: []
+    property var lastResults: []
+    property string lastPreset: "balanced"
+    property var best: null
+
+    // Statistics
+    property string scope: "vpn"
+    property int days: 365
+    property string statsTab: "overview"
+    property var board: []
+    property var kpis: ({})
+    property var year: ({cells: [], bounds: [], today: ""})
+    property var hours: ({cells: [], bounds: []})
+    property var names: ({})
+    property int totalRuns: 0
+    property var lastRuns: []
+    property bool statsLoaded: false
+    property int sortKey: 0
+    property bool sortAsc: false
+    property string h2hA: ""
+    property string h2hB: ""
+    property var h2h: ({})
+    property string profileId: ""
+    property var profile: ({})
+    property var profileYear: ({cells: [], bounds: [], today: ""})
+    property var profileHours: ({cells: [], bounds: []})
+    property string selectedDay: ""
+    property var dayDetail: ({})
+    property var dayRuns: []
+
+    // Live run
+    property bool running: false
+    property bool runCancelled: false
+    property string runError: ""
+    property string progressText: ""
+    property int progressIndex: 0
+    property int progressTotal: 0
+    property real progressValue: 0
+    property real progressFraction: 0
+    property string progressTarget: ""
+    property var liveResults: []
+    property string finalSummary: ""
+    property bool appliedBest: false
+    property var progressSamples: []
+    property real livePingMs: 0
+    property real liveDownMbps: 0
+    property real liveUpMbps: 0
+    property var gaugeHistory: []
+
+    // UI
+    property string page: "bench"
+    property string toastText: ""
+    property bool toastError: false
+    property bool settingsBusy: false
+
+    readonly property var scopeOptions: [
+        { value: "vpn", text: I18n.t("VPN") },
+        { value: "all", text: I18n.t("Все") },
+        { value: "direct", text: I18n.t("Прямой") }
+    ]
+    readonly property var sortOptions: [
+        { value: "score", text: I18n.t("Оценка") },
+        { value: "down", text: I18n.t("Загрузка") },
+        { value: "up", text: I18n.t("Отдача") },
+        { value: "ping", text: I18n.t("Пинг") }
+    ]
+    readonly property var sortedBoard: {
+        const keys = ["score_median", "down_median", "up_median", "ping_median"];
+        const key = keys[root.sortKey] || "score_median";
+        const asc = root.sortKey === 3 ? !root.sortAsc : root.sortAsc;
+        const arr = (root.board || []).slice();
+        arr.sort((a, b) => {
+            const av = a[key], bv = b[key];
+            if (av === null || av === undefined) return 1;
+            if (bv === null || bv === undefined) return -1;
+            if (av === bv)
+                return String(a.name || a.target_id || "").localeCompare(String(b.name || b.target_id || ""));
+            return asc ? av - bv : bv - av;
+        });
+        return arr;
+    }
+
+    function showToast(text, error) {
+        root.toastText = text;
+        root.toastError = !!error;
+        toastTimer.restart();
+    }
+
+    Timer {
+        id: toastTimer
+        interval: 4500
+        onTriggered: root.toastText = ""
+    }
+
+    Timer {
+        interval: 12000
+        repeat: true
+        running: Backend.connected && !root.running
+        onTriggered: root.loadStatus(false)
+    }
+
+    Connections {
+        target: Backend
+        function onConnectedChanged() {
+            root.connected = Backend.connected;
+            if (Backend.connected)
+                root.loadStatus(true);
+        }
+        function onEvent(name, data) {
+            root.handleEvent(name, data);
+        }
+    }
+
+    Component.onCompleted: {
+        if (Backend.connected)
+            root.loadStatus(true);
+    }
+
+    function _targetName(id) {
+        for (const t of root.targets)
+            if (t.id === id)
+                return t.name || t.displayName || id;
+        return (root.names && root.names[id]) || id;
+    }
+
+    function targetById(id) {
+        for (const t of root.targets)
+            if (t.id === id)
+                return t;
+        return null;
+    }
+
+    function _normTarget(t) {
+        return {
+            id: String(t.id ?? t.target_id ?? ""),
+            name: String(t.name ?? t.display_name ?? t.displayName ?? t.id ?? ""),
+            protocol: String(t.protocol ?? ""),
+            isDirect: !!(t.is_direct ?? t.isDirect ?? false),
+            isP2p: !!(t.is_p2p ?? t.isP2p ?? false),
+            hasSelective: t.has_selective ?? t.hasSelective ?? true,
+            hasFull: t.has_full ?? t.hasFull ?? true
+        };
+    }
+
+    function _normResult(r) {
+        r = r || ({});
+        const status = String(r.status ?? "");
+        return {
+            targetId: String(r.target_id ?? r.targetId ?? ""),
+            name: String(r.display_name ?? r.name ?? r.displayName ?? root._targetName(r.target_id ?? r.targetId ?? "")),
+            protocol: String(r.protocol ?? ""),
+            isDirect: !!(r.is_direct ?? r.isDirect ?? false),
+            status: status,
+            error: String(r.error ?? ""),
+            ping: Number(r.ping_ms ?? r.ping ?? 0),
+            jitter: Number(r.jitter_ms ?? r.jitter ?? 0),
+            ttfb: Number(r.ttfb_ms ?? r.ttfb ?? 0),
+            loss: Number(r.loss_pct ?? r.loss ?? 0),
+            down: Number(r.download_mbps ?? r.down ?? 0),
+            up: Number(r.upload_mbps ?? r.up ?? 0),
+            score: r.score === null || r.score === undefined ? null : Number(r.score),
+            backendNote: String(r.backend_note ?? r.backendNote ?? ""),
+            measuredAt: String(r.measured_at ?? r.measuredAt ?? ""),
+            exitLoc: String(r.exit_loc ?? r.exitLoc ?? "")
+        };
+    }
+
+    function _normBoardRow(b) {
+        b = b || ({});
+        return {
+            target_id: String(b.target_id ?? b.targetId ?? ""),
+            name: String(b.name ?? root._targetName(b.target_id ?? b.targetId ?? "")),
+            runs: Number(b.runs ?? 0),
+            score_median: b.score_median ?? null,
+            score_best: b.score_best ?? null,
+            ping_median: b.ping_median ?? null,
+            jitter_median: b.jitter_median ?? null,
+            down_median: b.down_median ?? null,
+            up_median: b.up_median ?? null,
+            loss_median: b.loss_median ?? null,
+            last_seen: String(b.last_seen ?? ""),
+            few_data: !!b.few_data
+        };
+    }
+
+    function loadStatus(initial) {
+        Backend.request("status", {}, function(r, err) {
+            if (!r) {
+                if (initial)
+                    root.runError = I18n.t("Нет связи с сервисом замеров") + (err ? ": " + err : "");
+                return;
+            }
+            if (initial)
+                root.runError = "";
+            root.version = String(r.version ?? root.version);
+            I18n.appVersion = root.version;
+            root.targets = (r.targets || []).map(root._normTarget);
+            root.snapshot = r.snapshot || ({});
+            root.activeSummary = String(r.active_summary ?? "");
+            const s = r.settings || root.settings;
+            root.settings = {
+                score_preset: s.score_preset || "balanced",
+                target_mode: s.target_mode || "selective",
+                auto_apply_best: !!s.auto_apply_best,
+                direct_mode: s.direct_mode || "yandex_ru",
+                duration_mode: s.duration_mode || "standard",
+                lang: s.lang === "en" ? "en" : "ru",
+                disabled_targets: s.disabled_targets || []
+            };
+            I18n.setLanguage(root.settings.lang);
+            const validIds = root.targets.map(t => t.id);
+            const disabled = root.settings.disabled_targets || [];
+            const available = validIds.filter(id => disabled.indexOf(id) < 0);
+            if (root.selectedIds.length === 0 || !root.selectedIds.some(id => validIds.indexOf(id) >= 0))
+                root.selectedIds = available.length > 0 ? available : validIds.slice();
+            else
+                root.selectedIds = root.selectedIds.filter(id => validIds.indexOf(id) >= 0);
+            root.lastResults = (r.last_results || []).map(root._normResult);
+            root.lastPreset = String(r.last_preset ?? root.settings.score_preset);
+            root.best = r.best || null;
+            if (!root.h2hA && validIds.length > 0)
+                root.h2hA = validIds[0];
+            if (!root.h2hB && validIds.length > 1)
+                root.h2hB = validIds.find(id => id !== root.h2hA) || "";
+            if (!root.profileId && validIds.length > 0)
+                root.profileId = validIds[0];
+        });
+    }
+
+    function updateSetting(key, value) {
+        if (root.running && key !== "lang") {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        const next = Object.assign({}, root.settings);
+        next[key] = value;
+        root.settings = next;
+        if (key === "lang")
+            I18n.setLanguage(value);
+        root.settingsBusy = true;
+        Backend.request("setSettings", { settings: { [key]: value } }, function(r, err) {
+            root.settingsBusy = false;
+            if (!r) {
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+                root.loadStatus(false);
+                return;
+            }
+            if (r.settings)
+                root.settings = r.settings;
+        });
+    }
+
+    function toggleChannel(id) {
+        if (root.running) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        const idx = root.selectedIds.indexOf(id);
+        if (idx >= 0)
+            root.selectedIds = root.selectedIds.filter(x => x !== id);
+        else
+            root.selectedIds = root.selectedIds.concat([id]);
+        const ids = root.targets.map(t => t.id);
+        const disabled = ids.filter(x => root.selectedIds.indexOf(x) < 0);
+        root.updateSetting("disabled_targets", disabled);
+    }
+
+    function setAllChannels(selected) {
+        root.selectedIds = selected ? root.targets.map(t => t.id) : [];
+        root.updateSetting("disabled_targets", selected ? [] : root.targets.map(t => t.id));
+    }
+
+    function setScope(value) {
+        if (root.scope === value)
+            return;
+        root.scope = value;
+        root.selectedDay = "";
+        root.dayDetail = ({});
+        root.dayRuns = [];
+        root.refreshStats();
+    }
+
+    function refreshStats() {
+        if (!Backend.connected)
+            return;
+        root.loadStats();
+        if (root.statsTab === "h2h")
+            root.loadH2H();
+        else if (root.statsTab === "provider")
+            root.loadProvider();
+    }
+
+    function loadStats() {
+        Backend.request("stats", { action: "overview", days: root.days, scope: root.scope }, function(r, err) {
+            if (!r) {
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+                return;
+            }
+            root.board = (r.board || []).map(root._normBoardRow);
+            root.kpis = r.kpis || ({});
+            root.year = r.year || ({cells: [], bounds: [], today: ""});
+            root.hours = r.hours || ({cells: [], bounds: []});
+            root.names = r.names || ({});
+            root.totalRuns = Number(r.total_runs ?? 0);
+            root.lastRuns = r.last_runs || [];
+            root.statsLoaded = true;
+        });
+    }
+
+    function loadH2H() {
+        if (!root.h2hA || !root.h2hB || root.h2hA === root.h2hB) {
+            root.h2h = ({});
+            return;
+        }
+        Backend.request("stats", {
+            action: "headtohead", a: root.h2hA, b: root.h2hB,
+            days: root.days, scope: root.scope
+        }, function(r, err) {
+            if (!r) {
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+                return;
+            }
+            root.h2h = r;
+        });
+    }
+
+    function loadProvider() {
+        if (!root.profileId)
+            return;
+        Backend.request("stats", {
+            action: "provider", target_id: root.profileId,
+            days: root.days, scope: root.scope
+        }, function(r, err) {
+            if (!r) {
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+                return;
+            }
+            root.profile = r.profile || ({});
+            root.profileYear = r.year || ({cells: [], bounds: [], today: ""});
+            root.profileHours = r.hours || ({cells: [], bounds: []});
+        });
+    }
+
+    function loadDay(day) {
+        root.selectedDay = day || "";
+        if (!root.selectedDay) {
+            root.dayDetail = ({});
+            root.dayRuns = [];
+            return;
+        }
+        Backend.request("stats", {
+            action: "day", day: root.selectedDay, days: root.days, scope: root.scope
+        }, function(r, err) {
+            if (!r) {
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+                return;
+            }
+            root.dayDetail = r.day || ({});
+            root.dayRuns = r.runs || [];
+        });
+    }
+
+    function setStatsTab(tab) {
+        root.statsTab = tab;
+        if (tab === "overview" || tab === "leaderboard") {
+            if (!root.statsLoaded)
+                root.loadStats();
+        } else if (tab === "h2h") {
+            if (!root.statsLoaded)
+                root.loadStats();
+            root.loadH2H();
+        } else if (tab === "provider") {
+            if (!root.statsLoaded)
+                root.loadStats();
+            root.loadProvider();
+        }
+    }
+
+    function exportStats(format) {
+        Backend.request("export", {
+            format: format, days: root.days, scope: root.scope
+        }, function(r, err) {
+            if (!r) {
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+                return;
+            }
+            root.showToast(I18n.t("Выгружено строк:") + " " + String(r.count ?? 0) + " → " + String(r.path ?? ""), false);
+        });
+    }
+
+    function startRun(ids) {
+        if (root.running)
+            return;
+        if (!ids || ids.length === 0) {
+            root.showToast(I18n.t("Выберите хотя бы один канал"), true);
+            return;
+        }
+        root.running = true;
+        root.runCancelled = false;
+        root.runError = "";
+        root.progressText = "";
+        root.progressIndex = 0;
+        root.progressTotal = ids.length;
+        root.progressValue = 0;
+        root.progressFraction = 0;
+        root.liveResults = [];
+        root.progressSamples = [];
+        root.gaugeHistory = [];
+        root.livePingMs = 0;
+        root.liveDownMbps = 0;
+        root.liveUpMbps = 0;
+        root.appliedBest = false;
+        const params = {
+            only: ids,
+            preset: root.settings.score_preset,
+            mode: root.settings.target_mode,
+            duration_mode: root.settings.duration_mode,
+            direct_mode: root.settings.direct_mode,
+            apply_best: root.settings.auto_apply_best,
+            trigger: "manual"
+        };
+        Backend.request("run", params, function(r, err) {
+            if (!r) {
+                root.running = false;
+                root.runError = String(err || "error");
+                root.showToast(I18n.t("Ошибка") + ": " + root.runError, true);
+                return;
+            }
+            if (r.started !== undefined && !r.started)
+                root.running = false;
+        });
+    }
+
+    function runBench() {
+        root.startRun(root.selectedIds.slice());
+    }
+
+    function runSingle(id) {
+        root.startRun([id]);
+    }
+
+    function cancelRun() {
+        if (!root.running)
+            return;
+        Backend.request("cancel", {}, function(r, err) {
+            if (!r)
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+        });
+    }
+
+    function switchBest() {
+        if (root.running) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        Backend.request("switchBest", {
+            preset: root.settings.score_preset,
+            mode: root.settings.target_mode
+        }, function(r, err) {
+            if (!r) {
+                root.showToast(err || I18n.t("Нечего применять"), true);
+                return;
+            }
+            root.activeSummary = String(r.summary ?? root.activeSummary);
+            root.showToast(I18n.t("Лучший включён") + ": " + root.activeSummary, false);
+            root.loadStatus(false);
+        });
+    }
+
+    function clearReport() {
+        if (root.running) {
+            root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
+            return;
+        }
+        Backend.request("clear", {}, function(r, err) {
+            if (!r) {
+                root.showToast(I18n.t("Ошибка запроса") + ": " + err, true);
+                return;
+            }
+            root.lastResults = [];
+            root.best = null;
+            root.finalSummary = "";
+            root.progressText = "";
+            root.progressFraction = 0;
+            root.liveResults = [];
+            root.gaugeHistory = [];
+            root.runCancelled = false;
+            root.runError = "";
+            root.showToast(I18n.t("Последний отчёт очищен"), false);
+            root.loadStatus(false);
+        });
+    }
+
+    function handleEvent(name, data) {
+        if (name === "progress") {
+            root.progressIndex = Number(data.index ?? root.progressIndex);
+            root.progressTotal = Number(data.total ?? root.progressTotal);
+            root.progressTarget = String(data.target_id ?? "");
+            root.progressText = String(data.text ?? "");
+            root.progressValue = Number(data.value ?? 0);
+            root.progressFraction = Number(data.fraction ?? 0);
+            const arr = root.progressSamples.slice();
+            arr.push({ index: root.progressIndex, total: root.progressTotal,
+                       targetId: root.progressTarget, text: root.progressText,
+                       value: root.progressValue, fraction: root.progressFraction });
+            if (arr.length > 400)
+                arr.shift();
+            root.progressSamples = arr;
+            const stage = root.progressText;
+            if (stage.indexOf("Пинг") === 0) {
+                root.livePingMs = root.progressValue;
+            } else if (stage.indexOf("Скачивание") === 0) {
+                root.liveDownMbps = root.progressValue;
+                const h = root.gaugeHistory.slice();
+                h.push({ kind: "down", mbps: root.progressValue, fraction: root.progressFraction, target: root.progressTarget, t: Date.now() });
+                if (h.length > 200)
+                    h.shift();
+                root.gaugeHistory = h;
+            } else if (stage.indexOf("Отдача") === 0) {
+                root.liveUpMbps = root.progressValue;
+                const h = root.gaugeHistory.slice();
+                h.push({ kind: "up", mbps: root.progressValue, fraction: root.progressFraction, target: root.progressTarget, t: Date.now() });
+                if (h.length > 200)
+                    h.shift();
+                root.gaugeHistory = h;
+            } else if (stage.indexOf("Подъём") === 0 || stage.indexOf("Проверка узла") === 0) {
+                root.livePingMs = 0;
+                root.liveDownMbps = 0;
+                root.liveUpMbps = 0;
+            }
+        } else if (name === "target") {
+            const nr = root._normResult(data);
+            const arr = root.liveResults.filter(x => x.targetId !== nr.targetId);
+            arr.push(nr);
+            root.liveResults = arr;
+        } else if (name === "finished") {
+            root.running = false;
+            const results = (data && data.results) ? data.results.map(root._normResult) : root.liveResults.slice();
+            root.liveResults = results;
+            root.lastResults = results;
+            root.runCancelled = !!(data && (data.cancelled ?? data.run_cancelled));
+            root.appliedBest = !!(data && (data.applied_best ?? data.appliedBest));
+            root.finalSummary = String(data?.final_summary ?? data?.finalSummary ?? root.activeSummary);
+            root.progressText = root.runCancelled ? I18n.t("Замер отменён") : I18n.t("Готово");
+            root.progressFraction = 1;
+            root.progressValue = 0;
+            if (root.runCancelled)
+                root.showToast(I18n.t("Замер отменён"), false);
+            else if (root.appliedBest)
+                root.showToast(I18n.t("Проверка завершена") + ": " + I18n.t("Лучший включён"), false);
+            else
+                root.showToast(I18n.t("Проверка завершена"), false);
+            root.loadStatus(false);
+            root.loadStats();
+            if (root.statsTab === "h2h")
+                root.loadH2H();
+            else if (root.statsTab === "provider")
+                root.loadProvider();
+        } else if (name === "failed") {
+            root.running = false;
+            root.runError = String((data && data.error) || "error");
+            root.showToast(I18n.t("Ошибка") + ": " + root.runError, true);
+        }
+    }
+}

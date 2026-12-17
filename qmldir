@@ -1,0 +1,28 @@
+module caelestia.vpnbench
+
+singleton App 1.0 App.qml
+singleton Backend 1.0 Backend.qml
+singleton Colours 1.0 Colours.qml
+singleton I18n 1.0 I18n.qml
+
+Card 1.0 Card.qml
+CsButton 1.0 CsButton.qml
+CsComboBox 1.0 CsComboBox.qml
+CsFadeMask 1.0 CsFadeMask.qml
+CsIcon 1.0 CsIcon.qml
+CsMenu 1.0 CsMenu.qml
+CsSegmentedButtons 1.0 CsSegmentedButtons.qml
+CsStateLayer 1.0 CsStateLayer.qml
+CsSwitch 1.0 CsSwitch.qml
+DayDetail 1.0 DayDetail.qml
+Heatmap 1.0 Heatmap.qml
+KpiCard 1.0 KpiCard.qml
+MainWindow 1.0 MainWindow.qml
+PageBench 1.0 PageBench.qml
+PageScroll 1.0 PageScroll.qml
+PageSettings 1.0 PageSettings.qml
+PageStatistics 1.0 PageStatistics.qml
+PaletteError 1.0 PaletteError.qml
+Rail 1.0 Rail.qml
+ResultsTable 1.0 ResultsTable.qml
+SpeedGauge 1.0 SpeedGauge.qml

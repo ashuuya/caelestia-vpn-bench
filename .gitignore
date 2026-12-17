@@ -1,0 +1,29 @@
+# Сборка и локальные артефакты
+/build*/
+/.cache/
+/.qt/
+/.cmake/
+/.clangd/
+compile_commands.json
+CMakeLists.txt.user
+
+# IDE и редакторы
+/.vscode/
+/.idea/
+*.kdev4
+*.swp
+*~
+
+# Qt/QML мусор
+*.qmlc
+*.jsc
+*.autosave
+
+# Секреты и локальное состояние — никогда в git
+*.key
+api.key
+settings.json
+
+# Системное
+.DS_Store
+Thumbs.db
