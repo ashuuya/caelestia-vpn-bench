@@ -197,29 +197,35 @@ ColumnLayout {
         parts.push("TTFB " + root.num(r.ttfb, 0) + " " + ms);
         parts.push("↓ " + root.num(r.down, 1) + " " + mbps);
         parts.push("↑ " + root.num(r.up, 1) + " " + mbps);
-        if (row.isDirect)
-            parts.push(I18n.t("Эталон ISP"));
-        else
-            parts.push(I18n.t("Балл") + " " + root.num(r.score, 1) + "/100");
         return parts.join(" · ");
     }
 
-    // Column headers (not a list row).
-    RowLayout {
-        visible: root.wide && root.rows.length > 0
-        Layout.fillWidth: true
-        Layout.leftMargin: Tokens.padding.largeIncreased
-        Layout.rightMargin: Tokens.padding.medium
-        spacing: Tokens.spacing.small
+    function scoreMain(row) {
+        if (row.state !== "ok")
+            return "—";
+        if (row.isDirect)
+            return I18n.t("Эталон");
+        return row.result ? root.num(row.result.score, 1) : "—";
+    }
 
-        Text { Layout.fillWidth: true; Layout.preferredWidth: Tokens.font.label.small.pointSize * 16; text: I18n.t("ПОДКЛЮЧЕНИЕ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 6.8; horizontalAlignment: Text.AlignRight; text: I18n.t("ВЫХОД"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 9.8; horizontalAlignment: Text.AlignRight; text: I18n.t("ПИНГ / ДЖИТТЕР"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4; horizontalAlignment: Text.AlignRight; text: I18n.t("TTFB"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 8.2; horizontalAlignment: Text.AlignRight; text: I18n.t("↓ СКАЧИВАНИЕ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 7.8; horizontalAlignment: Text.AlignRight; text: I18n.t("↑ ОТДАЧА"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small; wrapMode: Text.Wrap }
-        Text { Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.4; horizontalAlignment: Text.AlignRight; text: I18n.t("БАЛЛ"); color: Colours.colours.onSurfaceVariant; font: Tokens.font.label.small }
-        Item { Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.0 }
+    function scoreCaption(row) {
+        if (row.state !== "ok")
+            return "";
+        if (row.isDirect)
+            return "ISP";
+        return "/100";
+    }
+
+    function scoreFont(row) {
+        if (row.state === "ok" && row.isDirect)
+            return Tokens.font.title.small;
+        return Tokens.font.title.large;
+    }
+
+    function scoreColor(row) {
+        if (row.state !== "ok" || row.isDirect)
+            return Colours.colours.onSurfaceVariant;
+        return row.best ? Colours.colours.primary : Colours.colours.onSurface;
     }
 
     SegmentedList {
@@ -242,8 +248,7 @@ ColumnLayout {
                 color: rowRect.row.highlighted
                     ? Colours.colours.surfaceContainerHigh
                     : Colours.layer(Colours.colours.surfaceContainer, 1)
-                opacity: rowRect.row.muted ? 0.55 : 1
-                implicitHeight: (root.wide ? wideRow.implicitHeight : narrowRow.implicitHeight) + Tokens.padding.medium * 2
+                implicitHeight: rowLayout.implicitHeight + Tokens.padding.medium * 2
 
                 // Hover/press state layer with the row's own shape.
                 CsStateLayer {
@@ -255,6 +260,7 @@ ColumnLayout {
                     onClicked: root.openMenuId = ""
                 }
 
+                // Row context menu is opened only by right click.
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
@@ -279,46 +285,68 @@ ColumnLayout {
                 }
 
                 RowLayout {
-                    id: wideRow
+                    id: rowLayout
 
-                    visible: root.wide
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.leftMargin: Tokens.padding.largeIncreased
-                    anchors.rightMargin: Tokens.padding.medium
-                    spacing: Tokens.spacing.small
+                    anchors.rightMargin: Tokens.padding.largeIncreased
+                    spacing: Tokens.spacing.medium
 
-                    RowLayout {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 16
                         Layout.alignment: Qt.AlignVCenter
                         spacing: Tokens.spacing.extraSmall
+                        opacity: rowRect.row.muted ? 0.55 : 1
 
-                        CsIcon {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: rowRect.row.isDirect ? "lan" : "vpn_lock"
-                            color: rowRect.row.isDirect ? Colours.colours.tertiary : Colours.colours.primary
-                            fontStyle: Tokens.font.icon.small
-                        }
-
-                        Text {
-                            id: wideName
-
+                        RowLayout {
                             Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: rowRect.row.name
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.body.medium
-                            wrapMode: Text.Wrap
+                            spacing: Tokens.spacing.extraSmall
 
-                            HoverHandler { id: wideNameHover }
+                            CsIcon {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: rowRect.row.isDirect ? "lan" : "vpn_lock"
+                                color: rowRect.row.isDirect ? Colours.colours.tertiary : Colours.colours.primary
+                                fontStyle: Tokens.font.icon.small
+                            }
+
+                            Text {
+                                id: targetName
+
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: rowRect.row.name
+                                color: Colours.colours.onSurface
+                                font: Tokens.font.body.medium
+                                wrapMode: Text.Wrap
+
+                                HoverHandler { id: targetNameHover }
+                            }
+
+                            CsIcon {
+                                visible: rowRect.row.best
+                                Layout.alignment: Qt.AlignVCenter
+                                text: "star"
+                                fill: 1
+                                color: Colours.colours.tertiary
+                                fontStyle: Tokens.font.icon.small
+                            }
+
+                            Rectangle {
+                                visible: rowRect.row.showActive
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: Tokens.spacing.small
+                                implicitHeight: Tokens.spacing.small
+                                radius: Tokens.rounding.full
+                                color: Colours.colours.primary
+                            }
                         }
 
                         ToolTip {
-                            id: rowTip1
+                            id: nameTip
 
-                            visible: wideNameHover.hovered
+                            visible: targetNameHover.hovered
                             delay: 450
                             text: rowRect.row.isDirect
                                 ? I18n.t("Прямой маршрут провайдера")
@@ -328,270 +356,75 @@ ColumnLayout {
                                 radius: Tokens.rounding.medium
                             }
                             contentItem: Text {
-                                text: rowTip1.text
+                                text: nameTip.text
                                 color: Colours.colours.inverseOnSurface
                                 font: Tokens.font.label.small
                                 wrapMode: Text.Wrap
                             }
-                        }
-
-                        CsIcon {
-                            visible: rowRect.row.best
-                            Layout.alignment: Qt.AlignVCenter
-                            text: "star"
-                            fill: 1
-                            color: Colours.colours.tertiary
-                            fontStyle: Tokens.font.icon.small
-                        }
-
-                        Rectangle {
-                            visible: rowRect.row.showActive
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Tokens.spacing.small
-                            implicitHeight: Tokens.spacing.small
-                            radius: Tokens.rounding.full
-                            color: Colours.colours.primary
-                        }
-                    }
-
-                    // Successful result: exit, ping/jitter, TTFB, download, upload, score.
-                    Text {
-                        visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 6.8
-                        horizontalAlignment: Text.AlignRight
-                        text: rowRect.row.result ? (rowRect.row.result.exitLoc || "—") : "—"
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-                    }
-
-                    Text {
-                        id: widePing
-
-                        visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 9.8
-                        horizontalAlignment: Text.AlignRight
-                        text: rowRect.row.result
-                            ? root.num(rowRect.row.result.ping, 1) + " / " + root.num(rowRect.row.result.jitter, 1) + " " + I18n.t("мс")
-                            : "—"
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-
-                        HoverHandler { id: pingHover }
-                    }
-
-                    ToolTip {
-                        id: rowTip2
-
-                        visible: pingHover.hovered && rowRect.row.result && Number(rowRect.row.result.loss) > 0
-                        delay: 450
-                        text: rowRect.row.result
-                            ? I18n.t("Потери пакетов:") + " " + root.num(rowRect.row.result.loss, 1) + "%"
-                            : ""
-                        background: Rectangle {
-                            color: Colours.colours.inverseSurface
-                            radius: Tokens.rounding.medium
-                        }
-                        contentItem: Text {
-                            text: rowTip2.text
-                            color: Colours.colours.inverseOnSurface
-                            font: Tokens.font.label.small
-                            wrapMode: Text.Wrap
-                        }
-                    }
-
-                    Text {
-                        visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.4
-                        horizontalAlignment: Text.AlignRight
-                        text: rowRect.row.result
-                            ? root.num(rowRect.row.result.ttfb, 0) + " " + I18n.t("мс")
-                            : "—"
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-                    }
-
-                    Text {
-                        visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 8.2
-                        horizontalAlignment: Text.AlignRight
-                        text: rowRect.row.result
-                            ? root.num(rowRect.row.result.down, 1) + " " + I18n.t("Мбит/с")
-                            : "—"
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-                    }
-
-                    Text {
-                        visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 7.8
-                        horizontalAlignment: Text.AlignRight
-                        text: rowRect.row.result
-                            ? root.num(rowRect.row.result.up, 1) + " " + I18n.t("Мбит/с")
-                            : "—"
-                        color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-                    }
-
-                    Text {
-                        visible: rowRect.row.state === "ok"
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 5.4
-                        horizontalAlignment: Text.AlignRight
-                        text: rowRect.row.isDirect
-                            ? I18n.t("Эталон")
-                            : (rowRect.row.result ? root.num(rowRect.row.result.score, 1) : "—")
-                        color: rowRect.row.best ? Colours.colours.tertiary : Colours.colours.onSurface
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-                    }
-
-                    // Non-ok state takes the metric area instead of fake numbers.
-                    Text {
-                        visible: rowRect.row.state !== "ok"
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignRight
-                        text: root.stateText(rowRect.row)
-                        color: root.stateColor(rowRect.row)
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
-                    }
-
-                    CsButton {
-                        id: wideMenuButton
-
-                        Layout.preferredWidth: Tokens.font.label.small.pointSize * 4.0
-                        icon: "more_vert"
-                        flat: true
-                        enabled: !root.busy
-                        onClicked: root.openMenuId = root.openMenuId === rowRect.row.id ? "" : rowRect.row.id
-
-                        ToolTip {
-                            id: rowTip3
-
-                            visible: wideMenuButton.hovered
-                            delay: 450
-                            text: I18n.t("Действия для этой точки (или правый клик по строке)")
-                            background: Rectangle {
-                                color: Colours.colours.inverseSurface
-                                radius: Tokens.rounding.medium
-                            }
-                            contentItem: Text {
-                                text: rowTip3.text
-                                color: Colours.colours.inverseOnSurface
-                                font: Tokens.font.label.small
-                                wrapMode: Text.Wrap
-                            }
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    id: narrowRow
-
-                    visible: !root.wide
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Tokens.padding.largeIncreased
-                    anchors.rightMargin: Tokens.padding.medium
-                    spacing: Tokens.spacing.extraSmall
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Tokens.spacing.extraSmall
-
-                        CsIcon {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: rowRect.row.isDirect ? "lan" : "vpn_lock"
-                            color: rowRect.row.isDirect ? Colours.colours.tertiary : Colours.colours.primary
-                            fontStyle: Tokens.font.icon.small
                         }
 
                         Text {
-                            id: narrowName
-
+                            visible: rowRect.row.state === "ok"
                             Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: rowRect.row.name
-                            color: Colours.colours.onSurface
-                            font: Tokens.font.body.medium
-                            wrapMode: Text.Wrap
-
-                            HoverHandler { id: narrowNameHover }
-                        }
-
-                        CsIcon {
-                            visible: rowRect.row.best
-                            Layout.alignment: Qt.AlignVCenter
-                            text: "star"
-                            fill: 1
-                            color: Colours.colours.tertiary
-                            fontStyle: Tokens.font.icon.small
-                        }
-
-                        Rectangle {
-                            visible: rowRect.row.showActive
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Tokens.spacing.small
-                            implicitHeight: Tokens.spacing.small
-                            radius: Tokens.rounding.full
-                            color: Colours.colours.primary
-                        }
-
-                        CsButton {
-                            id: narrowMenuButton
-
-                            icon: "more_vert"
-                            flat: true
-                            enabled: !root.busy
-                            onClicked: root.openMenuId = root.openMenuId === rowRect.row.id ? "" : rowRect.row.id
-                        }
-                    }
-
-                    ToolTip {
-                        id: rowTip4
-
-                        visible: narrowNameHover.hovered
-                        delay: 450
-                        text: rowRect.row.isDirect
-                            ? I18n.t("Прямой маршрут провайдера")
-                            : rowRect.row.name + " (" + rowRect.row.id + " · " + rowRect.row.protocol + ")"
-                        background: Rectangle {
-                            color: Colours.colours.inverseSurface
-                            radius: Tokens.rounding.medium
-                        }
-                        contentItem: Text {
-                            text: rowTip4.text
-                            color: Colours.colours.inverseOnSurface
+                            text: root.narrowSummary(rowRect.row)
+                            color: Colours.colours.onSurfaceVariant
                             font: Tokens.font.label.small
                             wrapMode: Text.Wrap
                         }
+
+                        Text {
+                            visible: rowRect.row.state !== "ok"
+                            Layout.fillWidth: true
+                            text: root.stateText(rowRect.row)
+                            color: root.stateColor(rowRect.row)
+                            font: Tokens.font.label.medium
+                            wrapMode: Text.Wrap
+                        }
                     }
 
-                    Text {
-                        visible: rowRect.row.state === "ok"
-                        Layout.fillWidth: true
-                        text: root.narrowSummary(rowRect.row)
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.label.small
-                        wrapMode: Text.Wrap
-                    }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: Tokens.spacing.medium
 
-                    Text {
-                        visible: rowRect.row.state !== "ok"
-                        Layout.fillWidth: true
-                        text: root.stateText(rowRect.row)
-                        color: root.stateColor(rowRect.row)
-                        font: Tokens.font.label.medium
-                        wrapMode: Text.Wrap
+                        ColumnLayout {
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Tokens.font.title.large.pointSize * 4.2
+                            spacing: 0
+                            opacity: rowRect.row.muted ? 0.55 : 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignRight
+                                text: root.scoreMain(rowRect.row)
+                                color: root.scoreColor(rowRect.row)
+                                font: root.scoreFont(rowRect.row)
+                                wrapMode: Text.Wrap
+                            }
+
+                            Text {
+                                visible: root.scoreCaption(rowRect.row) !== ""
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignRight
+                                text: root.scoreCaption(rowRect.row)
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        CsCheckbox {
+                            Layout.alignment: Qt.AlignVCenter
+                            checked: rowRect.row.enabled
+                            enabled: !root.busy
+                            onToggled: value => {
+                                if (!root.busy && rowRect.row.enabled !== value)
+                                    App.toggleChannel(rowRect.row.id);
+                            }
+                        }
                     }
                 }
 
-                // Two-entry row menu (also opened by right-clicking the row).
+                // Two-entry row menu, opened only by right-clicking the row.
                 Popup {
                     id: rowMenu
 

@@ -90,14 +90,10 @@ PageScroll {
         function onRunningChanged() {
             if (App.running)
                 root.progressOpen = true;
-            if (App.running)
-                channelsPopup.close();
         }
         function onSwitchingChanged() {
-            if (App.switching) {
+            if (App.switching)
                 root.progressOpen = true;
-                channelsPopup.close();
-            }
         }
     }
 
@@ -241,34 +237,6 @@ PageScroll {
                 }
             }
 
-            CsButton {
-                id: channelsButton
-
-                text: I18n.t("Каналы") + ` (${App.selectedIds.length}/${App.targets.length})`
-                icon: "tune"
-                tonal: true
-                enabled: !root.busy
-                onClicked: channelsPopup.opened ? channelsPopup.close() : channelsPopup.open()
-
-                ToolTip {
-                    id: channelsTip
-
-                    visible: channelsButton.hovered && channelsButton.enabled
-                    delay: 450
-                    text: I18n.t("Выбрать подключения для группового замера")
-                    background: Rectangle {
-                        color: Colours.colours.inverseSurface
-                        radius: Tokens.rounding.medium
-                    }
-                    contentItem: Text {
-                        text: channelsTip.text
-                        color: Colours.colours.inverseOnSurface
-                        font: Tokens.font.label.small
-                        wrapMode: Text.Wrap
-                    }
-                }
-            }
-
             ColumnLayout {
                 spacing: Tokens.spacing.extraSmall
 
@@ -305,15 +273,6 @@ PageScroll {
 
                 }
             }
-        }
-
-        Text {
-            Layout.fillWidth: true
-            visible: App.selectedIds.length < App.targets.length
-            text: I18n.t("Скрытые каналы не участвуют")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
-            wrapMode: Text.Wrap
         }
 
         // Winner strip only when idle and a best result exists.
@@ -464,30 +423,79 @@ PageScroll {
             }
         }
 
-        Flow {
-            visible: root.activeChips.length > 0
+        RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.padding.small
+            Layout.rightMargin: Tokens.padding.small
             Layout.bottomMargin: Tokens.spacing.extraSmall
-            spacing: Tokens.spacing.extraSmall
+            spacing: Tokens.spacing.small
 
-            Repeater {
-                model: root.activeChips
+            Flow {
+                Layout.fillWidth: true
+                spacing: Tokens.spacing.extraSmall
 
-                delegate: Rectangle {
-                    required property string modelData
+                Repeater {
+                    model: [
+                        { mode: "all", text: I18n.t("Все") },
+                        { mode: "vpn", text: I18n.t("Только ВПН") },
+                        { mode: "none", text: I18n.t("Снять все") }
+                    ]
 
-                    implicitWidth: chipText.implicitWidth + Tokens.padding.small * 2
-                    implicitHeight: chipText.implicitHeight + Tokens.padding.extraSmall * 2
-                    radius: Tokens.rounding.full
-                    color: Colours.colours.secondaryContainer
+                    delegate: Rectangle {
+                        id: filterPill
 
-                    Text {
-                        id: chipText
-                        anchors.centerIn: parent
-                        text: parent.modelData
-                        color: Colours.colours.onSecondaryContainer
-                        font: Tokens.font.label.small
+                        required property var modelData
+
+                        readonly property bool allowed: !root.busy && (App.targets || []).length > 0
+
+                        implicitWidth: filterText.implicitWidth + Tokens.padding.medium * 2
+                        implicitHeight: filterText.implicitHeight + Tokens.padding.small * 2
+                        radius: Tokens.rounding.full
+                        color: Colours.colours.secondaryContainer
+                        opacity: filterPill.allowed ? 1 : 0.38
+
+                        Text {
+                            id: filterText
+                            anchors.centerIn: parent
+                            text: filterPill.modelData.text
+                            color: Colours.colours.onSecondaryContainer
+                            font: Tokens.font.label.small
+                        }
+
+                        CsStateLayer {
+                            anchors.fill: parent
+                            radius: filterPill.radius
+                            color: Colours.colours.onSecondaryContainer
+                            enabled: filterPill.allowed
+                            onClicked: App.selectChannelGroup(filterPill.modelData.mode)
+                        }
+                    }
+                }
+            }
+
+            Flow {
+                visible: root.activeChips.length > 0
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                spacing: Tokens.spacing.extraSmall
+
+                Repeater {
+                    model: root.activeChips
+
+                    delegate: Rectangle {
+                        required property string modelData
+
+                        implicitWidth: chipText.implicitWidth + Tokens.padding.small * 2
+                        implicitHeight: chipText.implicitHeight + Tokens.padding.extraSmall * 2
+                        radius: Tokens.rounding.full
+                        color: Colours.colours.secondaryContainer
+
+                        Text {
+                            id: chipText
+                            anchors.centerIn: parent
+                            text: parent.modelData
+                            color: Colours.colours.onSecondaryContainer
+                            font: Tokens.font.label.small
+                        }
                     }
                 }
             }
@@ -538,115 +546,6 @@ PageScroll {
             visible: (root.displayResults || []).length > 0 || (App.targets || []).length > 0
             results: root.displayResults || []
             busy: App.running || App.switching
-        }
-    }
-
-    // --- Channel popup -------------------------------------------------------
-    Popup {
-        id: channelsPopup
-
-        parent: channelsButton
-        x: 0
-        y: channelsButton.height + Tokens.spacing.small
-        width: Math.min(root.width - Tokens.padding.extraLarge * 2, Math.max(Tokens.font.body.medium.pointSize * 20, Math.round(Tokens.font.body.medium.pointSize * 24)))
-        padding: Tokens.padding.medium
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        modal: false
-
-        background: Rectangle {
-            color: Colours.colours.surfaceContainerHigh
-            radius: Tokens.rounding.large
-        }
-
-        contentItem: ColumnLayout {
-            spacing: Tokens.spacing.small
-
-            Flow {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
-
-                CsButton {
-                    text: I18n.t("Все")
-                    flat: true
-                    enabled: !root.busy && App.targets.length > 0
-                    onClicked: App.selectChannelGroup("all")
-                }
-
-                CsButton {
-                    text: I18n.t("Только VPN")
-                    flat: true
-                    enabled: !root.busy && App.targets.length > 0
-                    onClicked: App.selectChannelGroup("vpn")
-                }
-
-                CsButton {
-                    text: I18n.t("Снять")
-                    flat: true
-                    enabled: !root.busy && App.targets.length > 0
-                    onClicked: App.selectChannelGroup("none")
-                }
-            }
-
-            Flickable {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(channelColumn.implicitHeight, Tokens.font.body.medium.pointSize * 20)
-                contentWidth: width
-                contentHeight: channelColumn.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-
-                SegmentedList {
-                    id: channelColumn
-                    width: parent.width
-
-                    Repeater {
-                        model: App.targets
-
-                        delegate: SettingRow {
-                            id: chRow
-
-                            required property var modelData
-                            required property int index
-
-                            label: chRow.modelData.name || chRow.modelData.id
-                            description: {
-                                const parts = [];
-                                if (chRow.modelData.protocol !== "")
-                                    parts.push(chRow.modelData.protocol);
-                                if (chRow.modelData.isDirect)
-                                    parts.push(I18n.t("Прямой канал"));
-                                return parts.join(" · ");
-                            }
-                            first: chRow.index === 0
-                            last: chRow.index === App.targets.length - 1
-                            interactive: !root.busy
-                            onClicked: {
-                                if (!root.busy)
-                                    App.toggleChannel(chRow.modelData.id);
-                            }
-
-                            CsSwitch {
-                                enabled: !root.busy
-                                checked: App.selectedIds.indexOf(chRow.modelData.id) >= 0
-                                onToggled: value => {
-                                    if (root.busy)
-                                        return;
-                                    if ((App.selectedIds.indexOf(chRow.modelData.id) >= 0) !== value)
-                                        App.toggleChannel(chRow.modelData.id);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: I18n.t("Скрытые каналы не участвуют")
-                color: Colours.colours.onSurfaceVariant
-                font: Tokens.font.label.small
-                wrapMode: Text.Wrap
-            }
         }
     }
 }
