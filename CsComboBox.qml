@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Select control, ported from Caelestia's SplitButton.qml: a tonal value
-// segment and a chevron segment that opens CsMenu.
+// Select control matching Caelestia Nexus SplitButton: a tonal value segment
+// and a square chevron segment with the same height and a small gap.
 
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls
 import Caelestia.Config
 
@@ -17,14 +16,14 @@ Item {
     property string tooltip: ""
     readonly property var current: root.options.find(o => o.value === root.value)
     readonly property string label: root.current ? root.current.text : root.placeholder
-    signal selected(string value)
     readonly property bool hovered: hoverHandler.hovered
+    signal selected(string value)
+
+    readonly property real buttonHeight: expandIcon.implicitHeight + Tokens.padding.small * 2
+    readonly property real maxLabelWidth: Tokens.font.label.medium.pointSize * 20
+    readonly property real labelWidth: Math.min(naturalProbe.implicitWidth, root.maxLabelWidth)
 
     HoverHandler { id: hoverHandler }
-
-    // Long option labels wrap inside a bounded width instead of being elided.
-    readonly property real expandSize: expandIcon.implicitHeight + Tokens.padding.small * 2
-    readonly property real maxLabelWidth: Tokens.font.label.medium.pointSize * 20
 
     Text {
         id: naturalProbe
@@ -33,19 +32,10 @@ Item {
         font: Tokens.font.label.medium
     }
 
-    Text {
-        id: wrapProbe
-        visible: false
-        width: Math.max(Tokens.font.label.medium.pointSize, root.width - root.expandSize - buttons.spacing - Tokens.padding.medium * 2)
-        text: root.label
-        font: Tokens.font.label.medium
-        wrapMode: Text.Wrap
-    }
-
     implicitWidth: Math.max(Tokens.font.label.medium.pointSize * 8,
-        Math.min(naturalProbe.implicitWidth + Tokens.padding.medium * 2 + root.expandSize + Tokens.spacing.extraSmall / 2,
-                 root.maxLabelWidth + Tokens.padding.medium * 2 + root.expandSize + Tokens.spacing.extraSmall / 2))
-    implicitHeight: Math.max(root.expandSize, wrapProbe.implicitHeight + Tokens.padding.small * 2)
+        root.labelWidth + Tokens.padding.medium * 2 + root.buttonHeight
+        + Math.floor(Tokens.spacing.extraSmall / 2))
+    implicitHeight: root.buttonHeight
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: root.visible && root.enabled
 
@@ -59,7 +49,7 @@ Item {
         }
     }
 
-    RowLayout {
+    Row {
         id: buttons
 
         anchors.fill: parent
@@ -68,18 +58,14 @@ Item {
         Rectangle {
             id: leftButton
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumWidth: Tokens.padding.medium * 2 + Tokens.font.label.medium.pointSize * 4
-            implicitWidth: Math.max(0, naturalProbe.implicitWidth + Tokens.padding.medium * 2)
+            width: root.width - expandBtn.width - buttons.spacing
+            height: root.height
             radius: height / 2
             topRightRadius: Tokens.rounding.medium / 2
             bottomRightRadius: Tokens.rounding.medium / 2
             color: root.enabled ? Colours.colours.secondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.1)
 
             CsStateLayer {
-                id: stateLayer
-
                 anchors.fill: parent
                 radius: leftButton.radius
                 topRightRadius: leftButton.topRightRadius
@@ -96,12 +82,14 @@ Item {
                 id: labelText
 
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: Math.floor(Tokens.padding.small / 4)
                 width: Math.max(0, Math.min(implicitWidth, leftButton.width - Tokens.padding.medium * 2))
                 horizontalAlignment: Text.AlignHCenter
                 text: root.label
                 color: root.enabled ? Colours.colours.onSecondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.38)
                 font: Tokens.font.label.medium
-                wrapMode: Text.Wrap
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
             }
         }
 
@@ -110,12 +98,8 @@ Item {
 
             property real rad: menu.expanded ? height / 2 : Tokens.rounding.medium / 2
 
-            Layout.preferredWidth: root.expandSize
-            Layout.preferredHeight: root.expandSize
-            Layout.fillHeight: true
-            Layout.alignment: Qt.AlignVCenter
-            implicitWidth: root.expandSize
-            implicitHeight: root.expandSize
+            width: height
+            height: root.buttonHeight
             radius: height / 2
             topLeftRadius: rad
             bottomLeftRadius: rad
@@ -159,7 +143,10 @@ Item {
                 bottomLeftRadius: expandBtn.bottomLeftRadius
                 enabled: root.enabled
                 color: Colours.colours.onSecondaryContainer
-                onClicked: menu.expanded = !menu.expanded
+                onClicked: {
+                    root.forceActiveFocus();
+                    menu.expanded = !menu.expanded;
+                }
             }
         }
     }

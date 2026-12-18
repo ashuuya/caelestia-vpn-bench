@@ -236,11 +236,17 @@ PageScroll {
                     }
                 }
             }
+        }
 
-            ColumnLayout {
-                spacing: Tokens.spacing.extraSmall
+        Flow {
+            Layout.fillWidth: true
+            spacing: Tokens.spacing.medium
+
+            RowLayout {
+                spacing: Tokens.spacing.small
 
                 Text {
+                    Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("Рейтинг:")
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.label.small
@@ -255,10 +261,11 @@ PageScroll {
                 }
             }
 
-            ColumnLayout {
-                spacing: Tokens.spacing.extraSmall
+            RowLayout {
+                spacing: Tokens.spacing.small
 
                 Text {
+                    Layout.alignment: Qt.AlignVCenter
                     text: I18n.t("Режим:")
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.label.small
@@ -270,7 +277,6 @@ PageScroll {
                     enabled: !root.busy
                     tooltip: I18n.t("В каком режиме включать VPN кнопками «Лучший VPN» и «Включить»")
                     onSelected: value => App.updateSetting("target_mode", value)
-
                 }
             }
         }
