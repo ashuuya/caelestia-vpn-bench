@@ -225,6 +225,29 @@ PageScroll {
         }
     }
 
+    // --- Interface -------------------------------------------------------------
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.extraSmall
+
+        SectionHeader { text: I18n.t("Интерфейс") }
+
+        SegmentedList {
+            SettingRow {
+                label: I18n.t("Язык интерфейса")
+                description: I18n.t("Интерфейс и подписи переключаются сразу, без перезапуска приложения.")
+                first: true
+                last: true
+
+                CsComboBox {
+                    options: root.langOptions
+                    value: App.settings.lang
+                    onSelected: value => App.updateSetting("lang", value)
+                }
+            }
+        }
+    }
+
     // --- Saved data ----------------------------------------------------------
     ColumnLayout {
         Layout.fillWidth: true
@@ -297,29 +320,6 @@ PageScroll {
                     text: "speed"
                     color: Colours.colours.primary
                     fontStyle: Tokens.font.icon.large
-                }
-            }
-        }
-    }
-
-    // --- Interface (last, like the other Caelestia settings windows) ----------
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: Tokens.spacing.extraSmall
-
-        SectionHeader { text: I18n.t("Интерфейс") }
-
-        SegmentedList {
-            SettingRow {
-                label: I18n.t("Язык интерфейса")
-                description: I18n.t("Интерфейс и подписи переключаются сразу, без перезапуска приложения.")
-                first: true
-                last: true
-
-                CsComboBox {
-                    options: root.langOptions
-                    value: App.settings.lang
-                    onSelected: value => App.updateSetting("lang", value)
                 }
             }
         }

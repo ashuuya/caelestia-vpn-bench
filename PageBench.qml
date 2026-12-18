@@ -142,6 +142,42 @@ PageScroll {
         return parts.join("  ·  ");
     }
 
+    // Winner strip only when idle and a best result exists.
+    Rectangle {
+        visible: !root.busy && root.hasBest
+        Layout.fillWidth: true
+        implicitHeight: winnerCol.implicitHeight + Tokens.padding.medium * 2
+        radius: Tokens.rounding.large
+        color: Colours.colours.secondaryContainer
+
+        ColumnLayout {
+            id: winnerCol
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Tokens.padding.medium
+            anchors.rightMargin: Tokens.padding.medium
+            spacing: Tokens.spacing.extraSmall
+
+            Text {
+                Layout.fillWidth: true
+                text: root.winnerTitle()
+                color: Colours.colours.onSecondaryContainer
+                font: Tokens.font.title.small
+                wrapMode: Text.Wrap
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: root.winnerSub()
+                color: Colours.colours.onSecondaryContainer
+                font: Tokens.font.label.small
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+
     // --- Controls ------------------------------------------------------------
     Card {
         id: controlsCard
@@ -281,41 +317,6 @@ PageScroll {
             }
         }
 
-        // Winner strip only when idle and a best result exists.
-        Rectangle {
-            visible: !root.busy && root.hasBest
-            Layout.fillWidth: true
-            implicitHeight: winnerCol.implicitHeight + Tokens.padding.medium * 2
-            radius: Tokens.rounding.large
-            color: Colours.colours.secondaryContainer
-
-            ColumnLayout {
-                id: winnerCol
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Tokens.padding.medium
-                anchors.rightMargin: Tokens.padding.medium
-                spacing: Tokens.spacing.extraSmall
-
-                Text {
-                    Layout.fillWidth: true
-                    text: root.winnerTitle()
-                    color: Colours.colours.onSecondaryContainer
-                    font: Tokens.font.title.small
-                    wrapMode: Text.Wrap
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: root.winnerSub()
-                    color: Colours.colours.onSecondaryContainer
-                    font: Tokens.font.label.small
-                    wrapMode: Text.Wrap
-                }
-            }
-        }
     }
 
     // --- Live progress / gauge (visible only while busy) ----------------------

@@ -13,7 +13,9 @@ import Caelestia.Config
 FloatingWindow {
     id: win
 
-    readonly property color blobColour: Colours.layer(Colours.colours.surfaceContainerLow, 1)
+    readonly property color blobColour: win.fullscreen
+        ? Colours.colours.surfaceContainerLow
+        : Colours.layer(Colours.colours.surfaceContainerLow, 1)
     readonly property int railWidth: Math.min(Tokens.sizes.nexus.maxNavWidth, Math.round(win.width / 3))
     readonly property string pageTitle: App.page === "bench" ? I18n.t("Проверка")
         : App.page === "stats" ? I18n.t("Статистика")
@@ -31,8 +33,18 @@ FloatingWindow {
     implicitWidth: win.naturalWidth
     implicitHeight: win.naturalHeight
     minimumSize: Qt.size(Tokens.sizes.nexus.minWidth, Tokens.sizes.nexus.minHeight)
-    color: Colours.ready ? Colours.layer(Colours.colours.surface, 0) : "transparent"
+    color: !Colours.ready ? "transparent"
+        : win.fullscreen ? Colours.colours.surface
+        : Colours.layer(Colours.colours.surface, 0)
     visible: true
+
+    // Fullscreen behaves like a terminal: no window translucency or rounded cutouts.
+    Rectangle {
+        anchors.fill: parent
+        visible: win.fullscreen
+        color: Colours.colours.surface
+        z: -1
+    }
 
     function showWindow(): void {
         win.visible = true;

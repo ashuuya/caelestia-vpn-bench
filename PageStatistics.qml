@@ -332,7 +332,6 @@ PageScroll {
                 rowSpacing: Tokens.spacing.medium
 
                 KpiCard {
-                    accent: true
                     label: I18n.t("Лучший день")
                     value: root.fmtDay(App.kpis.best_day)
                     hint: App.kpis.best_day
@@ -343,6 +342,7 @@ PageScroll {
                 }
 
                 KpiCard {
+                    accent: true
                     label: I18n.t("Лучший провайдер")
                     value: (App.kpis.best_provider && (App.kpis.best_provider.name || App.kpis.best_provider.target_id)) || "—"
                     hint: App.kpis.best_provider && App.kpis.best_provider.score_median !== null && App.kpis.best_provider.score_median !== undefined
