@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Left navigation: a Nexus SearchBar above one segmented list of connected
-// rows (ConnectedRect, 2 px gaps), with no card wrappers or icon tiles.
+// Nexus NavLocations-style rail: morphing connected rows with category
+// rounding, animated colours, edge fades and the styled flick rebound.
 
 import QtQuick
 import QtQuick.Layouts
@@ -11,230 +11,246 @@ Item {
     id: root
 
     property string current: "bench"
-    property string query: ""
 
     signal selected(string id)
 
     readonly property var allItems: [
-        { id: "bench", icon: "speed", label: I18n.t("Замер"), description: I18n.t("Скорость, пинг и качество VPN") },
-        { id: "stats", icon: "bar_chart", label: I18n.t("Статистика"), description: I18n.t("Рейтинг, история и сравнение") },
-        { id: "settings", icon: "settings", label: I18n.t("Настройки"), description: I18n.t("Параметры замера и приложения") }
+        {
+            id: "bench",
+            category: "main",
+            icon: "speed",
+            label: I18n.t("Замер"),
+            description: I18n.t("Скорость, пинг и качество VPN")
+        },
+        {
+            id: "stats",
+            category: "main",
+            icon: "bar_chart",
+            label: I18n.t("Статистика"),
+            description: I18n.t("Рейтинг, история и сравнение")
+        },
+        {
+            id: "settings",
+            category: "main",
+            icon: "settings",
+            label: I18n.t("Настройки"),
+            description: I18n.t("Параметры замера и приложения")
+        }
     ]
-    readonly property var items: {
-        const q = root.query.trim().toLowerCase();
-        if (q === "")
-            return root.allItems;
-        return root.allItems.filter(item => {
-            const haystack = (item.label + " " + item.description + " " + item.id).toLowerCase();
-            return haystack.indexOf(q) >= 0;
-        });
-    }
 
-    ColumnLayout {
+    Flickable {
+        id: flick
+
         anchors.fill: parent
-        spacing: Tokens.spacing.large
+        contentWidth: width
+        contentHeight: content.implicitHeight
+        topMargin: Tokens.padding.large
+        bottomMargin: Tokens.padding.large
+        clip: true
+        flickableDirection: Flickable.VerticalFlick
+        boundsBehavior: Flickable.DragAndOvershootBounds
+        maximumFlickVelocity: 3000
+        property bool doneFakeFlick: false
+        readonly property bool topFade: fadeShouldBeActive(true)
+        readonly property bool bottomFade: fadeShouldBeActive(false)
 
-        // SearchBar, same layout as Caelestia Nexus NavPane: separate control
-        // above the list, pill-shaped, with clear IconButton.Text (clear icon).
-        Rectangle {
-            id: searchBar
+        function fadeShouldBeActive(isStart) {
+            if (contentHeight + topMargin + bottomMargin < height && rebound.running
+                    && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
+                return false;
+            if (isStart)
+                return visibleArea.yPosition > 0;
+            return visibleArea.yPosition + visibleArea.heightRatio < 1;
+        }
 
-            Layout.fillWidth: true
-            implicitHeight: Math.max(Tokens.font.body.large.pointSize * 1.5, Tokens.font.body.large.pointSize) + Tokens.padding.large * 2
-            radius: Tokens.rounding.full
-            color: Colours.colours.surfaceContainerLowest
-            border.width: Tokens.spacing.extraSmall / 2
-            border.color: searchInput.activeFocus ? Colours.colours.primary : Colours.colours.outlineVariant
+        rebound: Transition {
+            NumberAnimation {
+                properties: "x,y"
+                duration: Tokens.anim.durations.expressiveDefaultSpatial
+                easing: Tokens.anim.expressiveDefaultSpatial
+            }
 
-            RowLayout {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Tokens.padding.largeIncreased
-                anchors.rightMargin: Tokens.padding.medium
-                spacing: Tokens.spacing.medium
-
-                CsIcon {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: "search"
-                    fill: 1
-                    color: searchInput.activeFocus ? Colours.colours.primary : Colours.colours.onSurfaceVariant
-                    fontStyle: Tokens.font.icon.medium
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitHeight: searchInput.implicitHeight
-
-                    TextInput {
-                        id: searchInput
-
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.query
-                        color: Colours.colours.onSurface
-                        selectionColor: Colours.colours.primary
-                        selectedTextColor: Colours.colours.onPrimary
-                        font: Tokens.font.body.large
-                        clip: true
-                        onTextChanged: {
-                            if (root.query !== text)
-                                root.query = text;
-                        }
-                        Keys.onEscapePressed: {
-                            text = "";
-                            root.query = "";
-                            focus = false;
-                        }
-                    }
-
-                    Text {
-                        anchors.left: searchInput.left
-                        anchors.verticalCenter: searchInput.verticalCenter
-                        visible: searchInput.text === ""
-                        text: I18n.t("Поиск")
-                        color: Colours.colours.onSurfaceVariant
-                        font: Tokens.font.body.large
-                    }
-                }
-
-                CsButton {
-                    id: clearButton
-
-                    visible: searchInput.text !== ""
-                    Layout.alignment: Qt.AlignVCenter
-                    icon: "clear"
-                    flat: true
-                    foreground: Colours.colours.onSurfaceVariant
-                    onClicked: {
-                        searchInput.text = "";
-                        root.query = "";
-                        searchInput.forceActiveFocus();
-                    }
+            onRunningChanged: {
+                if (!running && !flick.doneFakeFlick) {
+                    flick.doneFakeFlick = true;
+                    flick.flick(1, 1);
+                    flick.flick(-1, -1);
+                    Qt.callLater(() => flick.cancelFlick());
                 }
             }
         }
 
-        // One segmented list under the SearchBar, matching Nexus settings rows.
-        Flickable {
-            id: flick
+        layer.enabled: true
+        layer.effect: CsFadeMask {
+            topOpacity: flick.topFade ? 0 : 1
+            bottomOpacity: flick.bottomFade ? 0 : 1
+        }
 
-            readonly property bool fadeTop: contentY > 0
-            readonly property bool fadeBottom: contentHeight > height && contentY + height < contentHeight
+        TapHandler {
+            onTapped: flick.forceActiveFocus()
+        }
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: width
-            contentHeight: content.implicitHeight
-            bottomMargin: Tokens.padding.large
-            clip: true
-            flickableDirection: Flickable.VerticalFlick
-            boundsBehavior: Flickable.DragAndOvershootBounds
-            maximumFlickVelocity: 3000
+        Timer {
+            running: flick.doneFakeFlick
+            interval: 10
+            onTriggered: flick.doneFakeFlick = false
+        }
 
-            layer.enabled: true
-            layer.effect: CsFadeMask {
-                topOpacity: flick.fadeTop ? 0 : 1
-                bottomOpacity: flick.fadeBottom ? 0 : 1
-            }
+        ColumnLayout {
+            id: content
 
-            TapHandler {
-                onTapped: flick.forceActiveFocus()
-            }
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: Tokens.spacing.extraSmall
 
-            ColumnLayout {
-                id: content
+            Repeater {
+                model: root.allItems
 
-                x: 0
-                width: flick.width
-                spacing: Tokens.spacing.extraSmall / 2
+                delegate: Rectangle {
+                    id: navRow
 
-                Text {
-                    visible: root.items.length === 0
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool isCurrentPage: root.current === navRow.modelData.id
+                    readonly property bool isCategoryStart: navRow.index === 0
+                        || root.allItems[navRow.index - 1].category !== navRow.modelData.category
+                    readonly property bool isCategoryEnd: navRow.index === root.allItems.length - 1
+                        || root.allItems[navRow.index + 1].category !== navRow.modelData.category
+
                     Layout.fillWidth: true
-                    Layout.topMargin: Tokens.spacing.medium
-                    Layout.leftMargin: Tokens.padding.small
-                    text: I18n.t("Ничего не найдено")
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.body.medium
-                    wrapMode: Text.Wrap
-                }
+                    Layout.topMargin: navRow.index !== 0 && navRow.isCategoryStart ? Tokens.spacing.medium : 0
+                    implicitHeight: {
+                        const h = layout.implicitHeight + layout.anchors.margins * 2;
+                        return h % 2 === 0 ? h : h + 1;
+                    }
 
-                Repeater {
-                    model: root.items
+                    color: navRow.isCurrentPage
+                        ? Colours.colours.secondaryContainer
+                        : Colours.layer(Colours.colours.surfaceContainerHigh, 2)
 
-                    delegate: ConnectedRect {
-                        id: navRow
+                    topLeftRadius: stateLayer.pressed ? Tokens.rounding.medium
+                        : navRow.isCurrentPage ? Tokens.rounding.extraLargeIncreased
+                        : navRow.isCategoryStart ? Tokens.rounding.extraLarge
+                        : Tokens.rounding.extraSmall
+                    topRightRadius: stateLayer.pressed ? Tokens.rounding.medium
+                        : navRow.isCurrentPage ? Tokens.rounding.extraLargeIncreased
+                        : navRow.isCategoryStart ? Tokens.rounding.extraLarge
+                        : Tokens.rounding.extraSmall
+                    bottomLeftRadius: stateLayer.pressed ? Tokens.rounding.medium
+                        : navRow.isCurrentPage ? Tokens.rounding.extraLargeIncreased
+                        : navRow.isCategoryEnd ? Tokens.rounding.extraLarge
+                        : Tokens.rounding.extraSmall
+                    bottomRightRadius: stateLayer.pressed ? Tokens.rounding.medium
+                        : navRow.isCurrentPage ? Tokens.rounding.extraLargeIncreased
+                        : navRow.isCategoryEnd ? Tokens.rounding.extraLarge
+                        : Tokens.rounding.extraSmall
 
-                        required property var modelData
-                        required property int index
-                        readonly property bool currentPage: root.current === navRow.modelData.id
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Tokens.anim.durations.expressiveSlowEffects
+                            easing: Tokens.anim.expressiveSlowEffects
+                        }
+                    }
 
-                        Layout.fillWidth: true
-                        first: navRow.index === 0
-                        last: navRow.index === root.items.length - 1
-                        color: navRow.currentPage
-                            ? Colours.colours.secondaryContainer
-                            : Colours.layer(Colours.colours.surfaceContainer, 1)
-                        implicitHeight: rowLayout.implicitHeight + Tokens.padding.medium * 2
+                    Behavior on topLeftRadius {
+                        NumberAnimation {
+                            duration: Tokens.anim.durations.expressiveDefaultEffects
+                            easing: Tokens.anim.expressiveDefaultEffects
+                        }
+                    }
 
-                        CsStateLayer {
-                            anchors.fill: parent
-                            topLeftRadius: navRow.topLeftRadius
-                            topRightRadius: navRow.topRightRadius
-                            bottomLeftRadius: navRow.bottomLeftRadius
-                            bottomRightRadius: navRow.bottomRightRadius
-                            color: navRow.currentPage ? Colours.colours.onSecondaryContainer : Colours.colours.onSurface
-                            onClicked: root.selected(navRow.modelData.id)
+                    Behavior on topRightRadius {
+                        NumberAnimation {
+                            duration: Tokens.anim.durations.expressiveDefaultEffects
+                            easing: Tokens.anim.expressiveDefaultEffects
+                        }
+                    }
+
+                    Behavior on bottomLeftRadius {
+                        NumberAnimation {
+                            duration: Tokens.anim.durations.expressiveDefaultEffects
+                            easing: Tokens.anim.expressiveDefaultEffects
+                        }
+                    }
+
+                    Behavior on bottomRightRadius {
+                        NumberAnimation {
+                            duration: Tokens.anim.durations.expressiveDefaultEffects
+                            easing: Tokens.anim.expressiveDefaultEffects
+                        }
+                    }
+
+                    CsStateLayer {
+                        id: stateLayer
+
+                        anchors.fill: parent
+                        topLeftRadius: navRow.topLeftRadius
+                        topRightRadius: navRow.topRightRadius
+                        bottomLeftRadius: navRow.bottomLeftRadius
+                        bottomRightRadius: navRow.bottomRightRadius
+                        onClicked: root.selected(navRow.modelData.id)
+                    }
+
+                    RowLayout {
+                        id: layout
+
+                        anchors.fill: parent
+                        anchors.margins: Tokens.padding.large
+                        spacing: Tokens.spacing.medium
+
+                        Rectangle {
+                            Layout.fillHeight: true
+                            Layout.topMargin: -Tokens.padding.extraSmall / 4
+                            Layout.bottomMargin: -Tokens.padding.extraSmall / 4
+                            implicitWidth: height
+                            radius: Tokens.rounding.full
+                            color: navRow.isCurrentPage
+                                ? Colours.colours.primary
+                                : Colours.colours.secondaryContainer
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Tokens.anim.durations.expressiveSlowEffects
+                                    easing: Tokens.anim.expressiveSlowEffects
+                                }
+                            }
+
+                            CsIcon {
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: Tokens.padding.extraSmall / 4
+                                text: navRow.modelData.icon
+                                color: navRow.isCurrentPage
+                                    ? Colours.colours.onPrimary
+                                    : Colours.colours.onSecondaryContainer
+                                fontStyle: Tokens.font.icon.medium
+                                fill: 1
+                                grade: 25
+                            }
                         }
 
-                        RowLayout {
-                            id: rowLayout
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
 
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: Tokens.padding.largeIncreased
-                            anchors.rightMargin: Tokens.padding.medium
-                            spacing: Tokens.spacing.medium
-
-                            CsIcon {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: navRow.modelData.icon
-                                fill: 1
-                                color: navRow.currentPage ? Colours.colours.onSecondaryContainer : Colours.colours.onSurfaceVariant
-                                fontStyle: Tokens.font.icon.medium
-                            }
-
-                            ColumnLayout {
+                            Text {
                                 Layout.fillWidth: true
-                                spacing: 0
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: navRow.modelData.label
-                                    color: navRow.currentPage ? Colours.colours.onSecondaryContainer : Colours.colours.onSurface
-                                    font: Tokens.font.body.small
-                                    wrapMode: Text.Wrap
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: navRow.modelData.description
-                                    color: navRow.currentPage ? Colours.colours.onSecondaryContainer : Colours.colours.outline
-                                    font: Tokens.font.label.small
-                                    wrapMode: Text.Wrap
-                                }
+                                text: navRow.modelData.label
+                                color: Colours.colours.onSurface
+                                font: Tokens.font.body.medium
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                                textFormat: Text.PlainText
                             }
 
-                            CsIcon {
-                                Layout.alignment: Qt.AlignVCenter
-                                text: "chevron_right"
-                                fill: 1
-                                color: navRow.currentPage ? Colours.colours.onSecondaryContainer : Colours.colours.onSurfaceVariant
-                                fontStyle: Tokens.font.icon.medium
+                            Text {
+                                Layout.fillWidth: true
+                                text: navRow.modelData.description
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                                textFormat: Text.PlainText
                             }
                         }
                     }
