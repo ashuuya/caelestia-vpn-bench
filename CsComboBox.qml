@@ -173,13 +173,9 @@ Item {
         id: menu
 
         attachTo: expandBtn
-        attachSideY: root.menuOnTop ? CsMenu.Top : CsMenu.Bottom
-        thisSideY: root.menuOnTop ? CsMenu.Bottom : CsMenu.Top
-        marginY: Tokens.spacing.small * (root.menuOnTop ? -1 : 1)
+        marginY: Tokens.spacing.small
         options: root.options
         activeValue: root.value
         onSelected: value => root.selected(value)
     }
-
-    readonly property bool menuOnTop: false
 }

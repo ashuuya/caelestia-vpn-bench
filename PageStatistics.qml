@@ -373,6 +373,14 @@ PageScroll {
                         ? I18n.t("{n} дн. с прогонами").replace("{n}", root.fmt(App.kpis.days_with_runs, 0))
                         : ""
                 }
+
+                KpiCard {
+                    label: I18n.t("Медиана пинга")
+                    value: App.kpis.ping_median !== null && App.kpis.ping_median !== undefined
+                        ? root.fmt(App.kpis.ping_median) + " " + I18n.t("мс")
+                        : "—"
+                    hint: I18n.t("по успешным замерам")
+                }
             }
 
             Card {

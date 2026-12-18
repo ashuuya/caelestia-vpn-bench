@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.2.10"
+    property string appVersion: "0.2.11"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
@@ -216,6 +216,8 @@ Singleton {
         "45% Download · 25% Пинг · 10% TTFB · 10% Upload · 10% Стабильность": "45% Download · 25% Ping · 10% TTFB · 10% Upload · 10% Stability",
         "50% Пинг · 15% TTFB · 20% Стабильность · 15% Download": "50% Ping · 15% TTFB · 20% Stability · 15% Download",
         "Канал не найден": "Channel not found",
+        "Медиана пинга": "Ping median",
+        "по успешным замерам": "over successful runs",
         "Только ВПН": "VPN only",
         "Снять все": "Clear all",
         "Удаляет локальный кэш таблицы (~/.local/state/caelestia-vpn-bench-2/last-results.json)": "Removes the local table cache (~/.local/state/caelestia-vpn-bench-2/last-results.json)",

@@ -28,6 +28,7 @@ MouseArea {
     property int thisSideY: CsMenu.Top
     property real marginX
     property real marginY
+    readonly property real menuGap: Math.abs(root.marginY) > 0 ? Math.abs(root.marginY) : Tokens.spacing.small
 
     property var options: []
     property var activeValue
@@ -106,13 +107,28 @@ MouseArea {
     Rectangle {
         id: menu
 
+        readonly property real overlayWidth: root.parent ? root.parent.width : root.attachTo.width
+        readonly property real overlayHeight: root.parent ? root.parent.height : root.attachTo.height
+        readonly property bool flipUp: {
+            const gap = root.menuGap;
+            const below = root.anchorBottomRight.y + gap;
+            const above = root.anchorTopLeft.y - gap;
+            const spaceBelow = overlayHeight - below;
+            return implicitHeight > spaceBelow && (above >= implicitHeight || above > spaceBelow);
+        }
         x: {
+            const pad = Tokens.padding.medium;
             const side = root.attachSideX === CsMenu.Left ? root.anchorTopLeft : root.anchorBottomRight;
-            return side.x - (root.thisSideX === CsMenu.Right ? width : 0) + root.marginX;
+            const raw = side.x - (root.thisSideX === CsMenu.Right ? width : 0) + root.marginX;
+            return Math.max(pad, Math.min(raw, Math.max(pad, overlayWidth - width - pad)));
         }
         y: {
-            const side = root.attachSideY === CsMenu.Top ? root.anchorTopLeft : root.anchorBottomRight;
-            return side.y - (root.thisSideY === CsMenu.Bottom ? height : 0) + root.marginY;
+            const pad = Tokens.padding.medium;
+            const gap = root.menuGap;
+            const below = root.anchorBottomRight.y + gap;
+            const above = root.anchorTopLeft.y - gap - height;
+            const wanted = flipUp ? above : below;
+            return Math.max(pad, Math.min(wanted, Math.max(pad, overlayHeight - height - pad)));
         }
 
         radius: Tokens.rounding.large
@@ -138,7 +154,7 @@ MouseArea {
 
         transform: Scale {
             yScale: root.expanded ? 1 : 0.1
-            origin.y: root.thisSideY === CsMenu.Bottom ? menu.height : 0
+            origin.y: menu.flipUp ? menu.height : 0
 
             Behavior on yScale {
                 NumberAnimation {

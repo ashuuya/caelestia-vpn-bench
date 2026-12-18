@@ -5,6 +5,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import Caelestia.Config
 
 PageScroll {
@@ -96,6 +97,7 @@ PageScroll {
             SettingRow {
                 label: I18n.t("Критерий определения лучшего VPN")
                 description: root.presetHint
+                last: true
 
                 CsComboBox {
                     options: root.presetOptions
@@ -104,18 +106,39 @@ PageScroll {
                     onSelected: value => App.updateSetting("score_preset", value)
                 }
             }
+        }
 
-            SettingRow {
-                label: I18n.t("Сохранить параметры переключения")
-                description: I18n.t("Записывает эту группу в settings.json сразу, не дожидаясь выхода")
-                last: true
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.extraSmall
+            spacing: Tokens.spacing.small
 
-                CsButton {
-                    text: I18n.t("Сохранить")
-                    icon: "save"
-                    tonal: true
-                    enabled: !root.busy && !App.settingsBusy
-                    onClicked: App.saveSettingsGroup("switch")
+            Item { Layout.fillWidth: true }
+
+            CsButton {
+                id: saveSwitchButton
+
+                text: I18n.t("Сохранить")
+                icon: "save"
+                tonal: true
+                enabled: !root.busy && !App.settingsBusy
+                onClicked: App.saveSettingsGroup("switch")
+
+                ToolTip {
+                    id: saveSwitchTip
+                    visible: saveSwitchButton.hovered && saveSwitchButton.enabled
+                    delay: 450
+                    text: I18n.t("Записывает эту группу в settings.json сразу, не дожидаясь выхода")
+                    background: Rectangle {
+                        color: Colours.colours.inverseSurface
+                        radius: Tokens.rounding.medium
+                    }
+                    contentItem: Text {
+                        text: saveSwitchTip.text
+                        color: Colours.colours.inverseOnSurface
+                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
+                    }
                 }
             }
         }
@@ -155,6 +178,7 @@ PageScroll {
             SettingRow {
                 label: I18n.t("Узел замера прямого канала (Без VPN · enp34s0)")
                 description: I18n.t("По умолчанию берёт ближайший региональный узел Яндекс CDN для честной проверки тарифа провайдера")
+                last: true
 
                 CsComboBox {
                     options: root.directOptions
@@ -163,105 +187,41 @@ PageScroll {
                     onSelected: value => App.updateSetting("direct_mode", value)
                 }
             }
-
-            SettingRow {
-                label: I18n.t("Сохранить параметры замера")
-                description: I18n.t("Записывает длительность фаз и узел прямого канала в settings.json")
-                last: true
-
-                CsButton {
-                    text: I18n.t("Сохранить")
-                    icon: "save"
-                    tonal: true
-                    enabled: !root.busy && !App.settingsBusy
-                    onClicked: App.saveSettingsGroup("engine")
-                }
-            }
         }
-    }
 
-    // --- Channels ------------------------------------------------------------
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: Tokens.spacing.extraSmall
-
-        SectionHeader { text: I18n.t("Каналы") }
-
-        Flow {
+        RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.small
-            spacing: Tokens.spacing.extraSmall
+            Layout.topMargin: Tokens.spacing.extraSmall
+            spacing: Tokens.spacing.small
+
+            Item { Layout.fillWidth: true }
 
             CsButton {
-                text: I18n.t("Все")
-                flat: true
-                enabled: !root.busy && App.targets.length > 0
-                onClicked: App.selectChannelGroup("all")
-            }
+                id: saveEngineButton
 
-            CsButton {
-                text: I18n.t("Только VPN")
-                flat: true
-                enabled: !root.busy && App.targets.length > 0
-                onClicked: App.selectChannelGroup("vpn")
-            }
+                text: I18n.t("Сохранить")
+                icon: "save"
+                tonal: true
+                enabled: !root.busy && !App.settingsBusy
+                onClicked: App.saveSettingsGroup("engine")
 
-            CsButton {
-                text: I18n.t("Снять")
-                flat: true
-                enabled: !root.busy && App.targets.length > 0
-                onClicked: App.selectChannelGroup("none")
-            }
-        }
-
-        SegmentedList {
-            Repeater {
-                model: App.targets
-
-                delegate: SettingRow {
-                    id: channelRow
-
-                    required property var modelData
-                    required property int index
-
-                    readonly property bool selected: App.selectedIds.indexOf(channelRow.modelData.id) >= 0
-
-                    label: channelRow.modelData.name || channelRow.modelData.id
-                    description: {
-                        const parts = [];
-                        if (channelRow.modelData.protocol !== "")
-                            parts.push(channelRow.modelData.protocol);
-                        if (channelRow.modelData.isDirect)
-                            parts.push(I18n.t("Прямой канал"));
-                        return parts.join(" · ");
+                ToolTip {
+                    id: saveEngineTip
+                    visible: saveEngineButton.hovered && saveEngineButton.enabled
+                    delay: 450
+                    text: I18n.t("Записывает длительность фаз и узел прямого канала в settings.json")
+                    background: Rectangle {
+                        color: Colours.colours.inverseSurface
+                        radius: Tokens.rounding.medium
                     }
-                    first: channelRow.index === 0
-                    last: channelRow.index === App.targets.length - 1
-                    interactive: !root.busy
-                    onClicked: {
-                        if (!root.busy)
-                            App.toggleChannel(channelRow.modelData.id);
-                    }
-
-                    CsSwitch {
-                        checked: channelRow.selected
-                        enabled: !root.busy
-                        onToggled: value => {
-                            if (!root.busy && channelRow.selected !== value)
-                                App.toggleChannel(channelRow.modelData.id);
-                        }
+                    contentItem: Text {
+                        text: saveEngineTip.text
+                        color: Colours.colours.inverseOnSurface
+                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
                     }
                 }
             }
-        }
-
-        Text {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.small
-            text: I18n.t("Скрытые каналы не участвуют")
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.small
-            wrapMode: Text.Wrap
         }
     }
 
