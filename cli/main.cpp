@@ -19,6 +19,7 @@
 #include <QThread>
 
 #include <csignal>
+#include <functional>
 #include <cstdio>
 #include <iostream>
 #include <sys/socket.h>
@@ -94,13 +95,16 @@ public:
         return false;
     }
 
-    QJsonObject readMessage()
+    QJsonObject readMessage(int timeoutMs = 1000, const std::function<void()> &onIdle = {})
     {
         for (;;) {
             int nl = buf.indexOf('\n');
             while (nl < 0) {
-                if (!sock.waitForReadyRead(1000))
+                if (!sock.waitForReadyRead(timeoutMs)) {
+                    if (onIdle)
+                        onIdle();
                     continue;
+                }
                 buf += sock.readAll();
                 nl = buf.indexOf('\n');
             }
@@ -250,23 +254,23 @@ int cmdRun(const QJsonObject &params, bool json)
     sigemptyset(&sa.sa_mask);
     sigaction(SIGINT, &sa, nullptr);
     sigaction(SIGTERM, &sa, nullptr);
-    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, g_sigFd) == 0) {
-        auto *notifier = new QSocketNotifier(g_sigFd[1], QSocketNotifier::Read, &c.sock);
-        QObject::connect(notifier, &QSocketNotifier::activated, &c.sock, [&c, json]() {
-            char b;
-            (void)::read(g_sigFd[1], &b, sizeof(b));
-            if (!json)
-                std::cerr << "\n[!] Получен сигнал прерывания — останавливаем замер и возвращаем исходный VPN…"
-                          << std::endl;
-            QJsonObject req{{"id", 999999}, {"method", "cancel"}, {"params", QJsonObject{}}};
-            c.sock.write(QJsonDocument(req).toJson(QJsonDocument::Compact) + '\n');
-            c.sock.flush();
-        });
-    }
+    bool cancelSent = false;
+    auto maybeCancel = [&c, json, &cancelSent]() {
+        if (!g_cancelRequested || cancelSent)
+            return;
+        cancelSent = true;
+        if (!json)
+            std::cerr << "\n[!] Получен сигнал прерывания — останавливаем замер и возвращаем исходный VPN…"
+                      << std::endl;
+        QJsonObject req{{"id", 999999}, {"method", "cancel"}, {"params", QJsonObject{}}};
+        c.sock.write(QJsonDocument(req).toJson(QJsonDocument::Compact) + '\n');
+        c.sock.flush();
+    };
 
     QString lastKey;
     for (;;) {
-        const QJsonObject msg = c.readMessage();
+        maybeCancel();
+        const QJsonObject msg = c.readMessage(100, maybeCancel);
         if (msg.contains("event")) {
             const QString ev = msg.value("event").toString();
             const QJsonObject d = msg.value("data").toObject();
@@ -303,11 +307,6 @@ int cmdRun(const QJsonObject &params, bool json)
                                     best.value("score").toDouble());
                     std::printf("● Итоговое состояние сети: %s\n",
                                 d.value("final_summary").toString().toUtf8().constData());
-                }
-                if (g_sigFd[0] != -1) {
-                    ::close(g_sigFd[0]);
-                    ::close(g_sigFd[1]);
-                    g_sigFd[0] = g_sigFd[1] = -1;
                 }
                 return d.value("cancelled").toBool() ? 130 : 0;
             }
