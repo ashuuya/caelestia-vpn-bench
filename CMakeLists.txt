@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(caelestia-vpn-bench VERSION 0.2.12 LANGUAGES CXX)
+project(caelestia-vpn-bench VERSION 0.2.13 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 17)
