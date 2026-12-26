@@ -10,7 +10,7 @@
 
 - `shell.qml`, `MainWindow.qml`, `PageBench.qml`, `PageStatistics.qml`, `PageSettings.qml` — окно Caelestia и страницы.
 - `App.qml`, `Backend.qml`, `I18n.qml`, `Colours.qml` — состояние, сокетный клиент, RU/EN, палитра.
-- `SpeedGauge.qml`, `Heatmap.qml`, `ResultsTable.qml`, `DayDetail.qml`, `KpiCard.qml`, `Card.qml`, `Rail.qml`, `Cs*.qml` — прибор, хитмапы, таблицы и компоненты.
+- `SpeedGauge.qml`, `Heatmap.qml`, `ResultsTable.qml`, `DayDetail.qml`, `KpiCard.qml`, `Card.qml`, `Rail.qml`, `Cs*.qml` — прибор (кольца пинга/джиттера, отдельные графики загрузки и отдачи с сеткой), хитмапы, таблицы и компоненты.
 - `backend/` — демон `caelestia-vpn-bench-2d`: обнаружение каналов, замеры, возврат сети, настройки, SQLite-статистика и экспорт.
 - `cli/main.cpp` — `caelestia-vpn-bench-2ctl`.
 - `bin/`, `data/`, `extern/caelestia-palette/` — враппер, desktop-файл, иконка, сабмодуль палитры.

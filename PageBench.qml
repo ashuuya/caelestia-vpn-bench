@@ -75,13 +75,13 @@ PageScroll {
         if (App.runError !== "")
             return App.runError;
         if (App.switching)
-            return App.progressText !== "" ? App.progressText : I18n.t("Переключение…");
+            return App.progressText !== "" ? I18n.t(App.progressText) : I18n.t("Переключение…");
         if (App.running)
-            return App.progressText !== "" ? App.progressText : I18n.t("Выполняется…");
+            return App.progressText !== "" ? I18n.t(App.progressText) : I18n.t("Выполняется…");
         if (App.runCancelled)
             return I18n.t("Отменено");
         if (App.progressText !== "")
-            return App.progressText;
+            return I18n.t(App.progressText);
         return I18n.t("Готово к запуску");
     }
 
@@ -207,10 +207,10 @@ PageScroll {
                         if (App.runError !== "")
                             return I18n.t("Ошибка") + ": " + App.runError;
                         if (App.switching)
-                            return App.progressText !== "" ? App.progressText : I18n.t("Переключение…");
+                            return App.progressText !== "" ? I18n.t(App.progressText) : I18n.t("Переключение…");
                         if (App.running) {
                             const name = App.progressTarget !== "" ? App._targetName(App.progressTarget) : "";
-                            const base = App.progressText !== "" ? App.progressText : I18n.t("Выполняется…");
+                            const base = App.progressText !== "" ? I18n.t(App.progressText) : I18n.t("Выполняется…");
                             return (name !== "" ? name + " · " : "") + base;
                         }
                         return App.runCancelled ? I18n.t("Замер отменён") : I18n.t("Готово");
@@ -394,7 +394,8 @@ PageScroll {
             active: App.running
             finished: false
             progress: App.progressFraction
-            phase: App.progressText
+            phase: I18n.t(App.progressText)
+            targetId: App.progressTarget
             history: App.gaugeHistory
         }
     }

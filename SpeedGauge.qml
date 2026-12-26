@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Live gauge: ping/jitter arcs (300°) and a speed chart with the ladder
-// 100 → 250 → 500 → 800 → 1000 → 1600 → 2000 → 2500 Mbps. Palette-driven.
+// Live gauge: ping/jitter ring meters, current speed readouts and a separate
+// speed chart per phase, each on its own ladder-based scale and grid.
 
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Caelestia.Config
 
@@ -18,6 +19,7 @@ Item {
     property bool finished: false
     property real progress: 0
     property string phase: ""
+    property string targetId: ""
     property var history: []
     property var paletteRev: Colours.colours
     property string langRev: I18n.language
@@ -30,13 +32,16 @@ Item {
         return isFinite(v) ? Math.max(10, Math.min(120, Math.round(v))) : 30;
     }
     readonly property string hudPath: Quickshell.env("VPN_BENCH_HUD") || ""
+    readonly property bool narrow: width < Math.round(Tokens.font.body.medium.pointSize * 50)
+    readonly property int ringSize: Math.max(84, Math.round(Tokens.font.body.medium.pointSize * 9.5))
+    readonly property int chartHeight: Math.max(84, Math.round(Tokens.font.body.medium.pointSize * 8.5))
     property bool _dirty: false
     property int _hudFrames: 0
     property real _lastFrameAt: 0
     property real _worstFrameMs: 0
 
-    implicitHeight: Math.round(Tokens.font.body.medium.pointSize * 15.5)
-    implicitWidth: Tokens.font.body.medium.pointSize * 30
+    implicitWidth: Math.round(Tokens.font.body.medium.pointSize * 32)
+    implicitHeight: Math.max(1, content.implicitHeight)
 
     function schedulePaint() {
         root._dirty = true;
@@ -58,6 +63,18 @@ Item {
         return Math.max(0, Math.min(1, n / ceiling));
     }
 
+    function ladderCeiling(value, steps) {
+        const v = Number(value || 0);
+        for (const step of steps) {
+            if (v <= step)
+                return step;
+        }
+        let cap = steps[steps.length - 1] || 1;
+        while (cap < v)
+            cap *= 2;
+        return cap;
+    }
+
     Timer {
         id: frameTimer
         interval: Math.max(1, Math.floor(1000 / root.fpsCap))
@@ -71,7 +88,10 @@ Item {
                 root._lastFrameAt = now;
                 root._hudFrames++;
             }
-            canvas.requestPaint();
+            pingRing.requestPaint();
+            jitterRing.requestPaint();
+            downChart.requestPaint();
+            upChart.requestPaint();
         }
     }
 
@@ -99,8 +119,7 @@ Item {
     onJitterMsChanged: root.schedulePaint()
     onActiveChanged: root.schedulePaint()
     onFinishedChanged: root.schedulePaint()
-    onProgressChanged: root.schedulePaint()
-    onPhaseChanged: root.schedulePaint()
+    onTargetIdChanged: root.schedulePaint()
     onHistoryChanged: root.schedulePaint()
     onPaletteRevChanged: root.schedulePaint()
     onLangRevChanged: root.schedulePaint()
@@ -126,234 +145,427 @@ Item {
         ctx.closePath();
     }
 
-    function ring(ctx, cx, cy, r, fraction, color, valueText, label) {
+    function tickText(value) {
+        if (Math.abs(value - Math.round(value)) < 0.05)
+            return String(Math.round(value));
+        return String(Math.round(value * 10) / 10);
+    }
+
+    function paintRing(canvas, fraction, colourKey) {
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
         const c = Colours.colours;
+        if (!c || !c.primary || w < 2 || h < 2)
+            return;
+        const colour = c[colourKey] || c.primary;
+        const size = Math.min(w, h);
+        const cx = w / 2;
+        const cy = h / 2;
+        const r = size * 0.36;
         const start = Math.PI * 5 / 6;
         const sweep = Math.PI * 5 / 3;
         const f = Math.max(0, Math.min(1, fraction));
+        const trackW = Math.max(1, r * 0.14);
         ctx.lineCap = "round";
-        // Track.
         ctx.beginPath();
         ctx.arc(cx, cy, r, start, start + sweep, false);
         ctx.strokeStyle = css(c.surfaceContainerHighest, 1);
-        ctx.lineWidth = Math.max(4, r * 0.12);
+        ctx.lineWidth = trackW;
         ctx.stroke();
-        // Glow layers.
-        const end = start + sweep * f;
         if (f > 0.001) {
-            for (const layer of [[0.16, 0.28], [0.25, 0.17], [1.0, 0.09]]) {
-                ctx.beginPath();
-                ctx.arc(cx, cy, r, start, end, false);
-                ctx.strokeStyle = css(color, layer[0]);
-                ctx.lineWidth = Math.max(5, r * layer[1]);
-                ctx.stroke();
-            }
+            const end = start + sweep * f;
             ctx.beginPath();
             ctx.arc(cx, cy, r, start, end, false);
-            ctx.strokeStyle = css(color, 1);
-            ctx.lineWidth = Math.max(2, r * 0.09);
+            ctx.strokeStyle = css(colour, 0.22);
+            ctx.lineWidth = trackW * 2.2;
             ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, start, end, false);
+            ctx.strokeStyle = css(colour, 1);
+            ctx.lineWidth = trackW;
+            ctx.stroke();
+            const kx = cx + Math.cos(end) * r;
+            const ky = cy + Math.sin(end) * r;
+            ctx.beginPath();
+            ctx.arc(kx, ky, Math.max(1, trackW * 0.55), 0, Math.PI * 2);
+            ctx.fillStyle = css(colour, 1);
+            ctx.fill();
         }
-        // Knob.
-        const kx = cx + Math.cos(end) * r;
-        const ky = cy + Math.sin(end) * r;
-        ctx.beginPath();
-        ctx.arc(kx, ky, Math.max(2, r * 0.09), 0, Math.PI * 2);
-        ctx.fillStyle = css(color, 1);
+    }
+
+    function paintChart(canvas, kind, isActive) {
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const c = Colours.colours;
+        if (!c || !c.primary || w < 2 || h < 2)
+            return;
+        const colour = kind === "down" ? c.primary : c.tertiary;
+        const fs = Math.max(1, Tokens.font.label.small.pointSize) * 1.25;
+        const radius = Math.min(Tokens.rounding.medium, w / 2, h / 2);
+        root.roundedRect(ctx, 0, 0, w, h, radius);
+        ctx.fillStyle = css(c.surfaceContainerHighest, 0.5);
         ctx.fill();
 
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = css(c.onSurface, 1);
-        ctx.font = `600 ${Math.round(r * 0.42)}px sans-serif`;
-        ctx.fillText(valueText, cx, cy - r * 0.05);
-        ctx.fillStyle = css(c.onSurfaceVariant, 0.85);
-        ctx.font = `${Math.round(r * 0.2)}px sans-serif`;
-        ctx.fillText(I18n.t("мс"), cx, cy + r * 0.22);
-        ctx.fillText(label, cx, cy + r + Math.max(10, r * 0.34));
-    }
+        const gx = Math.round(fs * 3.4);
+        const gy = Math.round(fs * 1.2);
+        const gw = Math.max(1, w - gx - Math.round(fs * 0.8));
+        const gh = Math.max(1, h - gy - Math.round(fs * 1.1));
 
-    function mapY(value, top, chartH, maxV) {
-        const v = Math.max(1, Number(value || 0));
-        const n = Math.min(1, Math.log(v) / Math.log(maxV));
-        return top + chartH * (1 - n);
-    }
+        const now = Date.now();
+        const all = (root.history || []).filter(h => h.kind === kind
+            && (root.targetId === "" || h.target === root.targetId));
+        let endT = now;
+        if (!isActive && all.length > 0) {
+            const last = all[all.length - 1];
+            if (last && last.t !== undefined)
+                endT = Number(last.t);
+        }
+        const startT = endT - 20000;
+        const pts = all.filter(p => p.t === undefined || Number(p.t) >= startT);
+        let maxVal = 0;
+        for (const p of pts)
+            maxVal = Math.max(maxVal, Number(p.mbps || 0));
+        const cap = root.ladderCeiling(maxVal, root.ladder);
 
-    Canvas {
-        id: canvas
-
-        anchors.fill: parent
-        antialiasing: true
-
-        onPaint: {
-            const ctx = canvas.getContext("2d");
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const c = Colours.colours;
-            if (!c || !c.primary || canvas.width < 50 || canvas.height < 50)
-                return;
-            const W = canvas.width;
-            const H = canvas.height;
-            const pad = Math.max(8, Math.min(Tokens.padding.medium, W * 0.025));
-            const narrow = W < Tokens.font.body.medium.pointSize * 42;
-            const ringR = Math.max(24, Math.min(H * 0.2, W * 0.075));
-            const cx1 = pad + ringR + ringR * 0.25;
-            const cx2 = cx1 + ringR * 2 + Math.max(10, pad * 2);
-            const cy = pad + ringR * 1.05;
-
-            root.ring(ctx, cx1, cy, ringR, root.ladderFraction(root.pingMs, root.pingLadder),
-                      c.primary, root.pingMs > 0 ? Math.round(root.pingMs).toString() : "—", I18n.t("Пинг"));
-            root.ring(ctx, cx2, cy, ringR, root.ladderFraction(root.jitterMs, root.jitterLadder),
-                      c.tertiary, root.jitterMs > 0 ? Math.round(root.jitterMs * 10) / 10 + "" : "—", I18n.t("Джиттер"));
-
-            const chartX = narrow ? pad : cx2 + ringR + pad * 2;
-            const chartTop = narrow ? cy + ringR * 2.2 + pad * 2 : pad;
-            const chartW = Math.max(80, W - chartX - pad);
-            const chartH = narrow ? Math.max(70, H - chartTop - pad * 1.3) : Math.max(70, H - pad * 2.6);
-
-            // Speed readout.
-            ctx.textBaseline = "middle";
-            ctx.textAlign = "left";
-            ctx.fillStyle = css(c.onSurfaceVariant, 0.9);
-            ctx.font = `${Math.max(9, Math.round(Math.min(W, H) * 0.032))}px sans-serif`;
-            ctx.fillText(I18n.t("Загрузка") + " / " + I18n.t("Отдача"), chartX, chartTop + 2);
-
-            ctx.fillStyle = css(c.primary, 1);
-            ctx.font = `600 ${Math.max(16, Math.round(H * 0.12))}px sans-serif`;
-            const dlText = root.downloadMbps > 0 ? root.downloadMbps.toFixed(1) : "—";
-            ctx.fillText(dlText, chartX, chartTop + Math.max(18, H * 0.13));
-            const dlW = ctx.measureText(dlText).width;
-            ctx.fillStyle = css(c.primary, 0.85);
-            ctx.font = `${Math.max(10, Math.round(H * 0.055))}px sans-serif`;
-            ctx.fillText(I18n.t("Мбит/с"), chartX + dlW + pad * 0.45, chartTop + Math.max(18, H * 0.13) + H * 0.025);
-
-            const upX = chartX + Math.min(chartW * 0.52, Math.max(110, W * 0.18));
-            ctx.fillStyle = css(c.tertiary, 1);
-            ctx.font = `600 ${Math.max(16, Math.round(H * 0.12))}px sans-serif`;
-            const ulText = root.uploadMbps > 0 ? root.uploadMbps.toFixed(1) : "—";
-            ctx.fillText(ulText, upX, chartTop + Math.max(18, H * 0.13));
-            const ulW = ctx.measureText(ulText).width;
-            ctx.fillStyle = css(c.tertiary, 0.85);
-            ctx.font = `${Math.max(10, Math.round(H * 0.055))}px sans-serif`;
-            ctx.fillText(I18n.t("Мбит/с"), upX + ulW + pad * 0.45, chartTop + Math.max(18, H * 0.13) + H * 0.025);
-
-            // Chart area with star grid.
-            const gTop = chartTop + Math.max(40, H * 0.22);
-            const gBottom = Math.max(gTop + 40, H - pad * 1.4);
-            const gH = gBottom - gTop;
-            const maxV = 2600;
-            ctx.font = `${Math.max(8, Math.round(H * 0.036))}px sans-serif`;
+        // Grid: four even rows and four even columns over the plot area.
+        const grid = [];
+        ctx.lineWidth = Math.max(1, fs * 0.09);
+        for (let i = 0; i <= 4; ++i) {
+            const v = cap * i / 4;
+            const y = gy + gh * (1 - i / 4);
+            ctx.beginPath();
+            ctx.strokeStyle = css(c.onSurfaceVariant, i === 0 ? 0.30 : 0.16);
+            ctx.moveTo(gx, y);
+            ctx.lineTo(gx + gw, y);
+            ctx.stroke();
+            ctx.fillStyle = css(c.onSurfaceVariant, 0.72);
+            ctx.font = `${Math.round(fs)}px sans-serif`;
             ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.fillText(root.tickText(v), gx - fs * 0.45, y);
+        }
+        for (let i = 0; i <= 4; ++i) {
+            const x = gx + gw * i / 4;
+            ctx.beginPath();
+            ctx.strokeStyle = css(c.onSurfaceVariant, i === 0 ? 0.30 : 0.12);
+            ctx.moveTo(x, gy);
+            ctx.lineTo(x, gy + gh);
+            ctx.stroke();
+        }
 
-            // Horizontal ladder lines.
-            for (const val of root.ladder) {
-                const y = root.mapY(val, gTop, gH, maxV);
-                ctx.beginPath();
-                ctx.setLineDash([2, 4]);
-                ctx.lineWidth = 1;
-                ctx.strokeStyle = css(c.onSurfaceVariant, 0.20);
-                ctx.moveTo(chartX, y);
-                ctx.lineTo(chartX + chartW, y);
-                ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.fillStyle = css(c.onSurfaceVariant, 0.62);
-                ctx.fillText(String(val), chartX - pad * 0.4, y);
-                // Small star marker on the left edge of the chart.
-                const sx = chartX - pad * 0.12;
-                ctx.beginPath();
-                ctx.arc(sx, y, 1.6, 0, Math.PI * 2);
-                ctx.fillStyle = css(c.outline, 0.65);
-                ctx.fill();
-            }
-            // Vertical grid lines.
-            for (let i = 0; i <= 4; ++i) {
-                const x = chartX + chartW * i / 4;
-                ctx.beginPath();
-                ctx.setLineDash([2, 5]);
-                ctx.strokeStyle = css(c.onSurfaceVariant, 0.12);
-                ctx.moveTo(x, gTop);
-                ctx.lineTo(x, gBottom);
-                ctx.stroke();
-                ctx.setLineDash([]);
-            }
+        const coords = [];
+        for (let i = 0; i < pts.length; ++i) {
+            const p = pts[i];
+            const xf = p.t !== undefined
+                ? (Number(p.t) - startT) / 20000
+                : (pts.length > 1 ? i / (pts.length - 1) : 1);
+            const x = gx + gw * Math.max(0, Math.min(1, xf));
+            const y = gy + gh * (1 - Math.max(0, Math.min(1, Number(p.mbps || 0) / cap)));
+            coords.push([x, y]);
+        }
 
-            const allHist = root.history || [];
-            const nowMs = Date.now();
-            const hist = root.active
-                ? allHist.filter(h => h.t === undefined || nowMs - h.t <= 20000)
-                : allHist;
-            const down = hist.filter(h => h.kind === "down").map(h => Number(h.mbps || 0));
-            const up = hist.filter(h => h.kind === "up").map(h => Number(h.mbps || 0));
-
-            function plot(points, color, kind) {
-                if (!points || points.length === 0)
-                    return;
-                const maxPts = Math.max(2, points.length);
-                const coords = [];
-                for (let i = 0; i < points.length; ++i) {
-                    const x = chartX + chartW * (i / Math.max(1, maxPts - 1));
-                    const y = root.mapY(points[i], gTop, gH, maxV);
-                    coords.push([x, y]);
-                }
-                // Soft area under the line.
+        if (coords.length > 0) {
+            if (coords.length > 1) {
                 ctx.beginPath();
-                ctx.moveTo(coords[0][0], gBottom);
+                ctx.moveTo(coords[0][0], gy + gh);
                 for (const p of coords)
                     ctx.lineTo(p[0], p[1]);
-                ctx.lineTo(coords[coords.length - 1][0], gBottom);
+                ctx.lineTo(coords[coords.length - 1][0], gy + gh);
                 ctx.closePath();
-                ctx.fillStyle = root.css(color, 0.10);
-                ctx.fill();
-
-                ctx.beginPath();
-                for (let i = 0; i < coords.length; ++i) {
-                    if (i === 0)
-                        ctx.moveTo(coords[i][0], coords[i][1]);
-                    else
-                        ctx.lineTo(coords[i][0], coords[i][1]);
-                }
-                ctx.strokeStyle = root.css(color, 0.95);
-                ctx.lineWidth = 2;
-                ctx.lineJoin = "round";
-                ctx.stroke();
-
-                // Current point with glow.
-                const last = coords[coords.length - 1];
-                ctx.beginPath();
-                ctx.arc(last[0], last[1], 6, 0, Math.PI * 2);
-                ctx.fillStyle = root.css(color, 0.18);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(last[0], last[1], 2.8, 0, Math.PI * 2);
-                ctx.fillStyle = root.css(color, 1);
+                ctx.fillStyle = root.css(colour, 0.10);
                 ctx.fill();
             }
-
-            plot(down, c.primary, "down");
-            plot(up, c.tertiary, "up");
-
-            if (down.length === 0 && up.length === 0) {
-                ctx.textAlign = "center";
-                ctx.fillStyle = css(c.onSurfaceVariant, 0.7);
-                ctx.font = `${Math.max(10, Math.round(H * 0.052))}px sans-serif`;
-                ctx.fillText(I18n.t(root.active ? "Ожидание" : "Нет данных"), chartX + chartW / 2, gTop + gH / 2);
-            }
-
-            // Progress line.
             ctx.beginPath();
-            ctx.strokeStyle = css(c.primary, 0.35);
-            ctx.lineWidth = 3;
+            for (let i = 0; i < coords.length; ++i) {
+                if (i === 0)
+                    ctx.moveTo(coords[i][0], coords[i][1]);
+                else
+                    ctx.lineTo(coords[i][0], coords[i][1]);
+            }
+            ctx.strokeStyle = root.css(colour, 0.95);
+            ctx.lineWidth = Math.max(1, fs * 0.22);
+            ctx.lineJoin = "round";
             ctx.lineCap = "round";
-            ctx.moveTo(pad, H - pad * 0.45);
-            ctx.lineTo(W - pad, H - pad * 0.45);
             ctx.stroke();
-            if (root.progress > 0) {
-                ctx.beginPath();
-                ctx.strokeStyle = css(root.finished ? c.tertiary : c.primary, 1);
-                ctx.lineWidth = 3;
-                ctx.lineCap = "round";
-                ctx.moveTo(pad, H - pad * 0.45);
-                ctx.lineTo(pad + (W - pad * 2) * Math.max(0, Math.min(1, root.progress)), H - pad * 0.45);
-                ctx.stroke();
+            const last = coords[coords.length - 1];
+            ctx.beginPath();
+            ctx.arc(last[0], last[1], fs * 0.65, 0, Math.PI * 2);
+            ctx.fillStyle = root.css(colour, 0.18);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(last[0], last[1], fs * 0.32, 0, Math.PI * 2);
+            ctx.fillStyle = root.css(colour, 1);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = root.css(c.onSurfaceVariant, 0.7);
+            ctx.font = `${Math.round(fs * 1.1)}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(I18n.t(isActive ? "Ожидание" : "Нет данных"), gx + gw / 2, gy + gh / 2);
+        }
+    }
+
+    ColumnLayout {
+        id: content
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Tokens.spacing.medium
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: root.narrow ? 1 : 2
+            columnSpacing: Tokens.spacing.large
+            rowSpacing: Tokens.spacing.small
+
+            RowLayout {
+                Layout.alignment: root.narrow ? Qt.AlignLeft : Qt.AlignVCenter
+                spacing: Tokens.spacing.medium
+
+                ColumnLayout {
+                    spacing: Tokens.spacing.extraSmall
+
+                    Item {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: root.ringSize
+                        implicitHeight: root.ringSize
+
+                        Canvas {
+                            id: pingRing
+
+                            anchors.fill: parent
+                            antialiasing: true
+                            onPaint: root.paintRing(pingRing, root.ladderFraction(root.pingMs, root.pingLadder), "primary")
+                        }
+
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 0
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.pingMs > 0 ? Math.round(root.pingMs).toString() : "—"
+                                color: Colours.colours.onSurface
+                                font: Tokens.font.title.medium
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: I18n.t("мс")
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: I18n.t("Пинг")
+                        color: Colours.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+                }
+
+                ColumnLayout {
+                    spacing: Tokens.spacing.extraSmall
+
+                    Item {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: root.ringSize
+                        implicitHeight: root.ringSize
+
+                        Canvas {
+                            id: jitterRing
+
+                            anchors.fill: parent
+                            antialiasing: true
+                            onPaint: root.paintRing(jitterRing, root.ladderFraction(root.jitterMs, root.jitterLadder), "tertiary")
+                        }
+
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 0
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.jitterMs > 0 ? (Math.round(root.jitterMs * 10) / 10).toString() : "—"
+                                color: Colours.colours.onSurface
+                                font: Tokens.font.title.medium
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: I18n.t("мс")
+                                color: Colours.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: I18n.t("Джиттер")
+                        color: Colours.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: Tokens.spacing.large
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.extraSmall
+
+                    Text {
+                        text: I18n.t("Загрузка")
+                        color: Colours.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+
+                    RowLayout {
+                        spacing: Tokens.spacing.extraSmall
+
+                        Text {
+                            text: root.downloadMbps > 0 ? root.downloadMbps.toFixed(1) : "—"
+                            color: Colours.colours.primary
+                            font: Tokens.font.title.large
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignBaseline
+                            text: I18n.t("Мбит/с")
+                            color: Colours.colours.primary
+                            font: Tokens.font.label.medium
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.extraSmall
+
+                    Text {
+                        text: I18n.t("Отдача")
+                        color: Colours.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+
+                    RowLayout {
+                        spacing: Tokens.spacing.extraSmall
+
+                        Text {
+                            text: root.uploadMbps > 0 ? root.uploadMbps.toFixed(1) : "—"
+                            color: Colours.colours.tertiary
+                            font: Tokens.font.title.large
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignBaseline
+                            text: I18n.t("Мбит/с")
+                            color: Colours.colours.tertiary
+                            font: Tokens.font.label.medium
+                        }
+                    }
+                }
+            }
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: root.narrow ? 1 : 2
+            columnSpacing: Tokens.spacing.medium
+            rowSpacing: Tokens.spacing.medium
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Tokens.spacing.extraSmall
+
+                RowLayout {
+                    spacing: Tokens.spacing.small
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: Math.max(1, Math.round(Tokens.font.label.small.pointSize * 0.8))
+                        implicitHeight: implicitWidth
+                        radius: Tokens.rounding.full
+                        color: Colours.colours.primary
+                    }
+
+                    Text {
+                        text: I18n.t("Загрузка")
+                        color: Colours.colours.onSurface
+                        font: Tokens.font.label.medium
+                    }
+                }
+
+                Canvas {
+                    id: downChart
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.chartHeight
+                    antialiasing: true
+                    onPaint: root.paintChart(downChart, "down", root.active)
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Tokens.spacing.extraSmall
+
+                RowLayout {
+                    spacing: Tokens.spacing.small
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: Math.max(1, Math.round(Tokens.font.label.small.pointSize * 0.8))
+                        implicitHeight: implicitWidth
+                        radius: Tokens.rounding.full
+                        color: Colours.colours.tertiary
+                    }
+
+                    Text {
+                        text: I18n.t("Отдача")
+                        color: Colours.colours.onSurface
+                        font: Tokens.font.label.medium
+                    }
+                }
+
+                Canvas {
+                    id: upChart
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.chartHeight
+                    antialiasing: true
+                    onPaint: root.paintChart(upChart, "up", root.active)
+                }
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.max(1, Math.round(Tokens.spacing.extraSmall))
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Tokens.rounding.full
+                color: Colours.colours.surfaceContainerHighest
+            }
+
+            Rectangle {
+                visible: root.progress > 0
+                width: parent.width * Math.max(0, Math.min(1, root.progress))
+                height: parent.height
+                radius: Tokens.rounding.full
+                color: root.finished ? Colours.colours.tertiary : Colours.colours.primary
             }
         }
     }
