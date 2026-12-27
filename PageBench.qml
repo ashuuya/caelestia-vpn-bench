@@ -390,7 +390,7 @@ PageScroll {
                 id: gaugeBody
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.gaugeExpanded ? gaugeInner.implicitHeight : 0
-                visible: height > 0.5
+                visible: root.gaugeExpanded || height > 0.5
                 clip: true
 
                 Behavior on Layout.preferredHeight {
@@ -416,7 +416,6 @@ PageScroll {
                     SpeedGauge {
                         Layout.fillWidth: true
                         Layout.preferredHeight: implicitHeight
-                        visible: gaugeBody.height > 0.5
                         running: App.running
                         phase: App.livePhase
                         stageText: App.progressText !== "" ? I18n.t(App.progressText) : ""
