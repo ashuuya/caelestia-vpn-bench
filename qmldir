@@ -17,6 +17,10 @@ CsSegmentedButtons 1.0 CsSegmentedButtons.qml
 CsStateLayer 1.0 CsStateLayer.qml
 CsSwitch 1.0 CsSwitch.qml
 DayDetail 1.0 DayDetail.qml
+GaugeChart 1.0 GaugeChart.qml
+GaugeMetric 1.0 GaugeMetric.qml
+GaugeProgress 1.0 GaugeProgress.qml
+GaugeRing 1.0 GaugeRing.qml
 Heatmap 1.0 Heatmap.qml
 KpiCard 1.0 KpiCard.qml
 MainWindow 1.0 MainWindow.qml

@@ -11,7 +11,10 @@ import Caelestia.Config
 PageScroll {
     id: root
 
-    property bool progressOpen: true
+    property bool gaugeShowing: false
+    property real gaugeReveal: 0
+    property real revealTarget: 0
+    readonly property bool gaugeExpanded: App.settings.gauge_expanded !== false
 
     readonly property bool busy: App.running || App.switching
     readonly property var presetOptions: [
@@ -56,21 +59,6 @@ PageScroll {
         }
         return "";
     }
-    readonly property var gaugeResult: {
-        const list = App.running ? App.liveResults : App.lastResults;
-        let bestResult = null;
-        for (const r of (list || [])) {
-            if (r.status !== "ok")
-                continue;
-            if (!bestResult)
-                bestResult = r;
-            else if (!r.isDirect && (bestResult.isDirect || (r.score || 0) > (bestResult.score || 0)))
-                bestResult = r;
-        }
-        if (!bestResult && list && list.length > 0)
-            bestResult = list[list.length - 1];
-        return bestResult;
-    }
     readonly property string statusLine: {
         if (App.runError !== "")
             return App.runError;
@@ -88,12 +76,29 @@ PageScroll {
     Connections {
         target: App
         function onRunningChanged() {
-            if (App.running)
-                root.progressOpen = true;
+            if (App.running) {
+                if (!root.gaugeShowing)
+                    root.gaugeReveal = 0;
+                root.gaugeShowing = true;
+                root.revealTarget = 1;
+                revealAnim.restart();
+            } else if (root.gaugeShowing) {
+                root.revealTarget = 0;
+                revealAnim.restart();
+            }
         }
-        function onSwitchingChanged() {
-            if (App.switching)
-                root.progressOpen = true;
+    }
+
+    NumberAnimation {
+        id: revealAnim
+        target: root
+        property: "gaugeReveal"
+        to: root.revealTarget
+        duration: Tokens.anim.durations.expressiveDefaultEffects
+        easing: Tokens.anim.expressiveDefaultEffects
+        onFinished: {
+            if (root.revealTarget <= 0.001 && !App.running)
+                root.gaugeShowing = false;
         }
     }
 
@@ -319,84 +324,117 @@ PageScroll {
 
     }
 
-    // --- Live progress / gauge (visible only while busy) ----------------------
-    Card {
-        visible: App.running || App.switching
+    // --- Live benchmark gauge (appears only on Run Benchmark) --------------
+    Item {
+        id: gaugeSlot
+        visible: root.gaugeShowing
+        Layout.fillWidth: true
+        Layout.preferredHeight: gaugeCard.height * root.gaugeReveal
+        clip: true
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Tokens.spacing.medium
+        Card {
+            id: gaugeCard
+            width: gaugeSlot.width
+            height: implicitHeight
 
-            ColumnLayout {
+            RowLayout {
                 Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
+                spacing: Tokens.spacing.medium
 
-                Text {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: App.switching && !App.running
-                        ? I18n.t("Переключение VPN")
-                        : I18n.t("Ход замера")
-                    color: Colours.colours.onSurface
-                    font: Tokens.font.title.small
-                    wrapMode: Text.Wrap
+                    spacing: Tokens.spacing.extraSmall
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("Ход замера")
+                        color: Colours.colours.onSurface
+                        font: Tokens.font.title.small
+                        wrapMode: Text.Wrap
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.statusLine
+                        color: App.runError !== "" ? Colours.colours.error : Colours.colours.onSurfaceVariant
+                        font: Tokens.font.body.small
+                        wrapMode: Text.Wrap
+                    }
                 }
 
-                Text {
-                    Layout.fillWidth: true
-                    text: root.statusLine
-                    color: App.runError !== "" ? Colours.colours.error : Colours.colours.onSurfaceVariant
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
+                Rectangle {
+                    visible: App.running
+                    implicitWidth: pctText.implicitWidth + Tokens.padding.small * 2
+                    implicitHeight: pctText.implicitHeight + Tokens.padding.extraSmall * 2
+                    radius: Tokens.rounding.full
+                    color: Colours.colours.secondaryContainer
+
+                    Text {
+                        id: pctText
+                        anchors.centerIn: parent
+                        text: Math.round(App.progressFraction * 100) + "%"
+                        color: Colours.colours.onSecondaryContainer
+                        font: Tokens.font.label.medium
+                    }
+                }
+
+                CsButton {
+                    visible: App.running
+                    icon: root.gaugeExpanded ? "expand_less" : "expand_more"
+                    flat: true
+                    onClicked: App.updateSetting("gauge_expanded", !root.gaugeExpanded)
                 }
             }
 
-            Rectangle {
-                visible: App.running
-                implicitWidth: pctText.implicitWidth + Tokens.padding.small * 2
-                implicitHeight: pctText.implicitHeight + Tokens.padding.extraSmall * 2
-                radius: Tokens.rounding.full
-                color: Colours.colours.secondaryContainer
+            Item {
+                id: gaugeBody
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.gaugeExpanded ? gaugeInner.implicitHeight : 0
+                visible: height > 0.5
+                clip: true
 
-                Text {
-                    id: pctText
-                    anchors.centerIn: parent
-                    text: Math.round(App.progressFraction * 100) + "%"
-                    color: Colours.colours.onSecondaryContainer
-                    font: Tokens.font.label.medium
+                Behavior on Layout.preferredHeight {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveDefaultEffects
+                        easing: Tokens.anim.expressiveDefaultEffects
+                    }
+                }
+
+                ColumnLayout {
+                    id: gaugeInner
+                    width: gaugeBody.width
+                    spacing: Tokens.spacing.medium
+
+                    Text {
+                        visible: App.progressTotal > 1
+                        Layout.fillWidth: true
+                        text: `${I18n.t("Канал")} ${App.progressIndex} / ${App.progressTotal}`
+                        color: Colours.colours.onSurfaceVariant
+                        font: Tokens.font.label.small
+                    }
+
+                    SpeedGauge {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: implicitHeight
+                        visible: gaugeBody.height > 0.5
+                        running: App.running
+                        phase: App.livePhase
+                        stageText: App.progressText !== "" ? I18n.t(App.progressText) : ""
+                        targetName: App.progressTarget !== ""
+                            ? String(App._targetName(App.progressTarget))
+                            : String(I18n.t("Замер"))
+                        targetId: App.progressTarget
+                        runSeq: App.gaugeRunSeq
+                        targetIndex: App.progressIndex > 0 ? App.progressIndex : 1
+                        targetTotal: App.progressTotal > 0 ? App.progressTotal : 1
+                        pingMs: App.livePingMs
+                        jitterMs: App.liveJitterMs
+                        speedMbps: App.liveSpeedMbps
+                        hasSpeed: App.gaugeHasSpeed
+                        progress: App.progressFraction
+                    }
                 }
             }
-
-            CsButton {
-                visible: App.running
-                icon: root.progressOpen ? "expand_less" : "expand_more"
-                flat: true
-                onClicked: root.progressOpen = !root.progressOpen
-            }
-        }
-
-        Text {
-            visible: App.running && App.progressTotal > 1
-            Layout.fillWidth: true
-            text: `${I18n.t("Канал")} ${App.progressIndex} / ${App.progressTotal}`
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.small
-        }
-
-        SpeedGauge {
-            visible: App.running && root.progressOpen
-            Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-
-            downloadMbps: App.liveDownMbps
-            uploadMbps: App.liveUpMbps
-            pingMs: App.livePingMs
-            jitterMs: root.gaugeResult ? root.gaugeResult.jitter : 0
-            active: App.running
-            finished: false
-            progress: App.progressFraction
-            phase: I18n.t(App.progressText)
-            targetId: App.progressTarget
-            history: App.gaugeHistory
         }
     }
 

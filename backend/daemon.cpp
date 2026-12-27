@@ -387,6 +387,8 @@ private:
             }
             if (o.contains("auto_apply_best"))
                 s.autoApplyBest = o.value("auto_apply_best").toBool();
+            if (o.contains("gauge_expanded") && o.value("gauge_expanded").isBool())
+                s.gaugeExpanded = o.value("gauge_expanded").toBool();
             if (o.contains("direct_mode") && o.value("direct_mode").isString()) {
                 const QString v = o.value("direct_mode").toString();
                 if (v == "yandex_ru" || v == "eu_unified")
@@ -518,13 +520,15 @@ private:
             QCoreApplication::quit();
     }
 
-    void onProgress(int index, int total, const QString &targetId, const QString &text,
+    void onProgress(int index, int total, const QString &targetId, const QString &phase,
+                    const QString &text,
                     double value, double fraction)
     {
         broadcast(QJsonObject{{"event", "progress"},
                               {"data", QJsonObject{{"index", index},
                                                    {"total", total},
                                                    {"target_id", targetId},
+                                                   {"phase", phase},
                                                    {"text", text},
                                                    {"value", value},
                                                    {"fraction", fraction}}}});

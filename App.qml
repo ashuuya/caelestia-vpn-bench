@@ -7,6 +7,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import "GaugeMath.js" as GaugeMath
 
 Singleton {
     id: root
@@ -25,7 +26,8 @@ Singleton {
         direct_mode: "yandex_ru",
         duration_mode: "standard",
         lang: "ru",
-        disabled_targets: []
+        disabled_targets: [],
+        gauge_expanded: true
     })
     property var selectedIds: []
     property var lastResults: []
@@ -71,10 +73,13 @@ Singleton {
     property string finalSummary: ""
     property bool appliedBest: false
     property var progressSamples: []
+    property string livePhase: ""
     property real livePingMs: 0
-    property real liveDownMbps: 0
-    property real liveUpMbps: 0
-    property var gaugeHistory: []
+    property real liveJitterMs: 0
+    property real liveSpeedMbps: 0
+    property bool gaugeHasSpeed: false
+    property var livePingSamples: []
+    property int gaugeRunSeq: 0
 
     // UI
     property string page: "bench"
@@ -254,7 +259,8 @@ Singleton {
                 direct_mode: s.direct_mode || "yandex_ru",
                 duration_mode: s.duration_mode || "standard",
                 lang: s.lang === "en" ? "en" : "ru",
-                disabled_targets: s.disabled_targets || []
+                disabled_targets: s.disabled_targets || [],
+                gauge_expanded: s.gauge_expanded !== false
             };
             I18n.setLanguage(root.settings.lang);
             const validIds = root.targets.map(t => t.id);
@@ -281,7 +287,7 @@ Singleton {
     }
 
     function updateSetting(key, value) {
-        if ((root.running || root.switching) && key !== "lang") {
+        if ((root.running || root.switching) && key !== "lang" && key !== "gauge_expanded") {
             root.showToast(I18n.t("Идёт замер — дождитесь завершения"), true);
             return;
         }
@@ -299,7 +305,7 @@ Singleton {
                 return;
             }
             if (r.settings)
-                root.settings = r.settings;
+                root.settings = Object.assign({}, root.settings, r.settings);
         });
     }
 
@@ -549,10 +555,13 @@ Singleton {
         root.progressFraction = 0;
         root.liveResults = [];
         root.progressSamples = [];
-        root.gaugeHistory = [];
+        root.livePhase = "";
         root.livePingMs = 0;
-        root.liveDownMbps = 0;
-        root.liveUpMbps = 0;
+        root.liveJitterMs = 0;
+        root.liveSpeedMbps = 0;
+        root.gaugeHasSpeed = false;
+        root.livePingSamples = [];
+        root.gaugeRunSeq += 1;
         root.appliedBest = false;
         const params = {
             only: ids,
@@ -665,7 +674,12 @@ Singleton {
             root.progressText = "";
             root.progressFraction = 0;
             root.liveResults = [];
-            root.gaugeHistory = [];
+            root.livePhase = "";
+            root.livePingMs = 0;
+            root.liveJitterMs = 0;
+            root.liveSpeedMbps = 0;
+            root.gaugeHasSpeed = false;
+            root.livePingSamples = [];
             root.runCancelled = false;
             root.runError = "";
             root.showToast(I18n.t("Сохранённые результаты замеров очищены"), false);
@@ -675,47 +689,65 @@ Singleton {
 
     function handleEvent(name, data) {
         if (name === "progress") {
+            const phase = String(data.phase ?? "");
+            const targetId = String(data.target_id ?? "");
+            const value = Number(data.value ?? 0);
+            const frac = Number(data.fraction ?? 0);
+            const targetChanged = targetId !== root.progressTarget;
             root.progressIndex = Number(data.index ?? root.progressIndex);
             root.progressTotal = Number(data.total ?? root.progressTotal);
-            root.progressTarget = String(data.target_id ?? "");
+            root.progressTarget = targetId;
             root.progressText = String(data.text ?? "");
-            root.progressValue = Number(data.value ?? 0);
-            root.progressFraction = Number(data.fraction ?? 0);
+            root.livePhase = phase;
+            root.progressValue = isFinite(value) ? value : 0;
+            if (isFinite(frac))
+                root.progressFraction = Math.max(root.progressFraction, GaugeMath.clamp(frac, 0, 1));
+            if (targetChanged) {
+                root.livePingMs = 0;
+                root.liveJitterMs = 0;
+                root.liveSpeedMbps = 0;
+                root.gaugeHasSpeed = false;
+                root.livePingSamples = [];
+            }
             const arr = root.progressSamples.slice();
             arr.push({ index: root.progressIndex, total: root.progressTotal,
-                       targetId: root.progressTarget, text: root.progressText,
+                       targetId: targetId, phase: phase, text: root.progressText,
                        value: root.progressValue, fraction: root.progressFraction });
             if (arr.length > 400)
                 arr.shift();
             root.progressSamples = arr;
-            const stage = root.progressText;
-            if (stage.indexOf("Пинг") === 0) {
-                root.livePingMs = root.progressValue;
-            } else if (stage.indexOf("Скачивание") === 0) {
-                root.liveDownMbps = root.progressValue;
-                const h = root.gaugeHistory.slice();
-                h.push({ kind: "down", mbps: root.progressValue, fraction: root.progressFraction, target: root.progressTarget, t: Date.now() });
-                if (h.length > 200)
-                    h.shift();
-                root.gaugeHistory = h;
-            } else if (stage.indexOf("Отдача") === 0) {
-                root.liveUpMbps = root.progressValue;
-                const h = root.gaugeHistory.slice();
-                h.push({ kind: "up", mbps: root.progressValue, fraction: root.progressFraction, target: root.progressTarget, t: Date.now() });
-                if (h.length > 200)
-                    h.shift();
-                root.gaugeHistory = h;
-            } else if (stage.indexOf("Подъём") === 0 || stage.indexOf("Проверка узла") === 0) {
-                root.livePingMs = 0;
-                root.liveDownMbps = 0;
-                root.liveUpMbps = 0;
+
+            if (phase === "ping") {
+                if (GaugeMath.valid(value) && value > 0) {
+                    root.livePingMs = value;
+                    const samples = root.livePingSamples.slice();
+                    samples.push(value);
+                    if (samples.length > 10)
+                        samples.shift();
+                    root.livePingSamples = samples;
+                    const live = GaugeMath.liveJitter(samples);
+                    if (isFinite(live))
+                        root.liveJitterMs = live;
+                }
+            } else if (phase === "download" || phase === "upload") {
+                if (GaugeMath.valid(value)) {
+                    root.liveSpeedMbps = value;
+                    root.gaugeHasSpeed = true;
+                }
             }
         } else if (name === "target") {
             const nr = root._normResult(data);
             const arr = root.liveResults.filter(x => x.targetId !== nr.targetId);
             arr.push(nr);
             root.liveResults = arr;
+            if (nr.targetId === root.progressTarget) {
+                if (GaugeMath.valid(nr.ping) && nr.ping > 0)
+                    root.livePingMs = nr.ping;
+                if (GaugeMath.valid(nr.jitter))
+                    root.liveJitterMs = nr.jitter;
+            }
         } else if (name === "finished") {
+            root.livePhase = "connect";
             root.running = false;
             const results = (data && data.results) ? data.results.map(root._normResult) : root.liveResults.slice();
             root.liveResults = results;

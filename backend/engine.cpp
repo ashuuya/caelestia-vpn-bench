@@ -1772,7 +1772,7 @@ Timing timingForMode(const QString &mode)
     return Timing{1.8, 5.0, 1.6, 4.5};
 }
 
-using StageCb = std::function<void(const QString &, double, double)>;
+using StageCb = std::function<void(const QString &, const QString &, double, double)>;
 
 QJsonObject benchmarkActiveConnection(const Target &target, const QString &directMode,
                                       const Timing &timing, const QAtomicInt *cancel,
@@ -1798,7 +1798,8 @@ QJsonObject benchmarkActiveConnection(const Target &target, const QString &direc
     }
 
     if (onStage)
-        onStage(QStringLiteral("Проверка узла выхода и подбор ближайшего CDN…"), 0.0, 0.04);
+        onStage(QStringLiteral("prepare"),
+                QStringLiteral("Проверка узла выхода и подбор ближайшего CDN…"), 0.0, 0.04);
     res[QStringLiteral("exit_loc")] = detectExitLocation(target.isDirect);
     const QList<Candidate> candidates = buildCandidatesForTarget(target, directMode);
 
@@ -1815,7 +1816,8 @@ QJsonObject benchmarkActiveConnection(const Target &target, const QString &direc
             SampleCb scb;
             if (onStage) {
                 scb = [onStage](int idx, int tot, double rtt) {
-                    onStage(QStringLiteral("Пинг %1/%2: %3 мс").arg(idx).arg(tot).arg(fmt1(rtt)),
+                    onStage(QStringLiteral("ping"),
+                            QStringLiteral("Пинг %1/%2: %3 мс").arg(idx).arg(tot).arg(fmt1(rtt)),
                             rtt, 0.05 + 0.18 * (static_cast<double>(idx) / tot));
                 };
             }
@@ -1869,7 +1871,8 @@ QJsonObject benchmarkActiveConnection(const Target &target, const QString &direc
             TickCb tcb;
             if (onStage) {
                 tcb = [onStage](double mbps, double frac, bool warm) {
-                    onStage(QStringLiteral("Скачивание (%1 ×12): %2 Мбит/с")
+                    onStage(QStringLiteral("download"),
+                            QStringLiteral("Скачивание (%1 ×12): %2 Мбит/с")
                                 .arg(warm ? QStringLiteral("прогрев") : QStringLiteral("замер"), fmt1(mbps)),
                             mbps, 0.23 + 0.42 * frac);
                 };
@@ -1910,7 +1913,8 @@ QJsonObject benchmarkActiveConnection(const Target &target, const QString &direc
             TickCb tcb;
             if (onStage) {
                 tcb = [onStage](double mbps, double frac, bool warm) {
-                    onStage(QStringLiteral("Отдача (%1 ×10): %2 Мбит/с")
+                    onStage(QStringLiteral("upload"),
+                            QStringLiteral("Отдача (%1 ×10): %2 Мбит/с")
                                 .arg(warm ? QStringLiteral("прогрев") : QStringLiteral("замер"), fmt1(mbps)),
                             mbps, 0.65 + 0.35 * frac);
                 };
@@ -2292,6 +2296,7 @@ QJsonObject Settings::toJson() const
     o[QStringLiteral("score_preset")] = scorePreset;
     o[QStringLiteral("target_mode")] = targetMode;
     o[QStringLiteral("auto_apply_best")] = autoApplyBest;
+    o[QStringLiteral("gauge_expanded")] = gaugeExpanded;
     o[QStringLiteral("direct_mode")] = directMode;
     o[QStringLiteral("duration_mode")] = durationMode;
     o[QStringLiteral("lang")] = lang;
@@ -2319,6 +2324,8 @@ Settings Settings::fromJson(const QJsonObject &obj)
         s.autoApplyBest = pyTruthy(obj.value(QStringLiteral("auto_apply_best")));
     else
         s.autoApplyBest = false;
+    if (obj.contains(QStringLiteral("gauge_expanded")))
+        s.gaugeExpanded = pyTruthy(obj.value(QStringLiteral("gauge_expanded")));
 
     QString dm;
     if (obj.contains(QStringLiteral("direct_mode")))
@@ -2707,13 +2714,13 @@ struct Engine::Worker {
     QString trigger;
     std::thread thread;
 
-    void emitProgress(int index, int total, const QString &targetId, const QString &text,
-                      double value, double fraction)
+    void emitProgress(int index, int total, const QString &targetId, const QString &phase,
+                      const QString &text, double value, double fraction)
     {
         QMetaObject::invokeMethod(
             engine,
-            [e = engine, index, total, targetId, text, value, fraction]() {
-                emit e->progress(index, total, targetId, text, value, fraction);
+            [e = engine, index, total, targetId, phase, text, value, fraction]() {
+                emit e->progress(index, total, targetId, phase, text, value, fraction);
             },
             Qt::QueuedConnection);
     }
@@ -2807,7 +2814,7 @@ struct Engine::Worker {
                     const QString act = tgt.isDirect
                                             ? QStringLiteral("Отключение VPN для замера прямого канала…")
                                             : QStringLiteral("Подъём туннеля %1…").arg(tgt.displayName);
-                    emitProgress(idx + 1, total, tgt.id, act, 0.0,
+                    emitProgress(idx + 1, total, tgt.id, QStringLiteral("prepare"), act, 0.0,
                                  static_cast<double>(idx) / total);
 
                     try {
@@ -2839,9 +2846,10 @@ struct Engine::Worker {
                         continue;
                     }
 
-                    StageCb onStage = [this, idx, total, tgt](const QString &txt, double val,
+                    StageCb onStage = [this, idx, total, tgt](const QString &phase,
+                                                             const QString &txt, double val,
                                                              double sub) {
-                        emitProgress(idx + 1, total, tgt.id, txt, val,
+                        emitProgress(idx + 1, total, tgt.id, phase, txt, val,
                                      (static_cast<double>(idx) + sub) / total);
                     };
                     QJsonObject res = benchmarkActiveConnection(
@@ -2873,7 +2881,7 @@ struct Engine::Worker {
                                               : QStringLiteral("selective");
                     const QString bid = bestObj.value(QStringLiteral("target_id")).toString();
                     const QString bname = bestObj.value(QStringLiteral("display_name")).toString();
-                    emitProgress(chosen.size(), chosen.size(), bid,
+                    emitProgress(chosen.size(), chosen.size(), bid, QStringLiteral("connect"),
                                  QStringLiteral("Переключение на лучший VPN (%1)…").arg(bname),
                                  bestObj.value(QStringLiteral("score")).toDouble(), 0.98);
                     ctrl.switchToVpn(bid, tmode, 75);
@@ -2888,6 +2896,7 @@ struct Engine::Worker {
                 }
             } else {
                 emitProgress(chosen.size(), chosen.size(), chosen.last().id,
+                             QStringLiteral("connect"),
                              QStringLiteral("Возврат исходного состояния сети (%1)…")
                                  .arg(initial.humanSummary(allTargets)),
                              0.0, 0.98);

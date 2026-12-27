@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.3.0"
+    property string appVersion: "0.4.0"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
@@ -246,7 +246,17 @@ Singleton {
         "дн. с прогонами": "days with runs",
         "мин назад": "min ago",
         "только что": "just now",
-        "ч назад": "h ago"
+        "ч назад": "h ago",
+        "Отлично": "Excellent",
+        "Хорошо": "Good",
+        "Так себе": "Fair",
+        "Плохо": "Poor",
+        "Подготовка": "Preparing",
+        "Подключение": "Connecting",
+        "Пинг, внешнее кольцо": "Ping, outer ring",
+        "Джиттер, внутреннее кольцо": "Jitter, inner ring",
+        "Шкала до %1 мс": "Scale up to %1 ms",
+        "Шкала: 0 — %1 Мбит/с": "Scale: 0 — %1 Mbit/s"
     })
 
     function t(text) {
@@ -263,6 +273,10 @@ Singleton {
                 out = out.split(pair[0]).join(pair[1]);
         }
         return out;
+    }
+
+    function tf(text, arg) {
+        return root.t(text).replace("%1", String(arg));
     }
 
     function setLanguage(code) {

@@ -47,6 +47,7 @@ struct Settings {
     QString scorePreset = QStringLiteral("balanced");
     QString targetMode = QStringLiteral("selective");
     bool autoApplyBest = false;
+    bool gaugeExpanded = true;
     QString directMode = QStringLiteral("yandex_ru");
     QString durationMode = QStringLiteral("standard");
     QString lang = QStringLiteral("ru");
@@ -85,7 +86,7 @@ public:
     bool isBusy() const;
 
 signals:
-    void progress(int index, int total, const QString &targetId,
+    void progress(int index, int total, const QString &targetId, const QString &phase,
                   const QString &text, double value, double fraction);
     void targetDone(const QJsonObject &result);
     void finished(const QJsonObject &outcome);
