@@ -14,7 +14,7 @@ PageScroll {
     property bool confirmClear: false
 
     readonly property bool busy: App.running || App.switching
-    readonly property string ver: App.version !== "" ? App.version : I18n.appVersion
+    readonly property string ver: App.version
     readonly property string presetHint: {
         if (App.settings.score_preset === "latency")
             return I18n.t("50% Пинг · 15% TTFB · 20% Стабильность · 15% Download");

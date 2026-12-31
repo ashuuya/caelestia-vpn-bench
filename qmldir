@@ -35,3 +35,4 @@ SettingRow 1.0 SettingRow.qml
 SegmentedList 1.0 SegmentedList.qml
 SectionHeader 1.0 SectionHeader.qml
 SpeedGauge 1.0 SpeedGauge.qml
+singleton Version 1.0 Version.qml

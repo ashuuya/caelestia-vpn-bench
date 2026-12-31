@@ -13,7 +13,7 @@ Singleton {
     id: root
 
     property bool connected: Backend.connected
-    property string version: ""
+    property string version: Version.version
     property string daemonVersion: ""
     property bool _restartingDaemon: false
     property var targets: []
@@ -240,12 +240,12 @@ Singleton {
                 root.runError = "";
             const dv = String(r.version ?? "");
             root.daemonVersion = dv;
-            root.version = I18n.appVersion;
-            if (dv !== "" && dv !== I18n.appVersion && !root._restartingDaemon) {
+            root.version = Version.version;
+            if (dv !== "" && dv !== Version.version && !root._restartingDaemon) {
                 root._restartingDaemon = true;
                 daemonRestartTimer.restart();
                 Backend.request("shutdown", {}, function() {});
-            } else if (dv === I18n.appVersion) {
+            } else if (dv === Version.version) {
                 root._restartingDaemon = false;
             }
             root.targets = (r.targets || []).map(root._normTarget);
