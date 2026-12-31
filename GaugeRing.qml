@@ -22,6 +22,13 @@ Item {
     readonly property real sweep: 300 * GaugeMath.clamp(root.fraction, 0, 1)
     readonly property color glowColor: Colours.alpha(root.color, 0.18)
 
+    Behavior on fraction {
+        NumberAnimation {
+            duration: Tokens.anim.durations.expressiveDefaultEffects
+            easing: Tokens.anim.expressiveDefaultEffects
+        }
+    }
+
     implicitWidth: 160
     implicitHeight: 160
 

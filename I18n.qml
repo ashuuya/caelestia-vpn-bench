@@ -253,9 +253,6 @@ Singleton {
         "Плохо": "Poor",
         "Подготовка": "Preparing",
         "Подключение": "Connecting",
-        "Пинг, внешнее кольцо": "Ping, outer ring",
-        "Джиттер, внутреннее кольцо": "Jitter, inner ring",
-        "Шкала до %1 мс": "Scale up to %1 ms",
         "Шкала: 0 — %1 Мбит/с": "Scale: 0 — %1 Mbit/s"
     })
 

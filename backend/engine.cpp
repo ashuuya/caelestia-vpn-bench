@@ -1817,7 +1817,7 @@ QJsonObject benchmarkActiveConnection(const Target &target, const QString &direc
             if (onStage) {
                 scb = [onStage](int idx, int tot, double rtt) {
                     onStage(QStringLiteral("ping"),
-                            QStringLiteral("Пинг %1/%2: %3 мс").arg(idx).arg(tot).arg(fmt1(rtt)),
+                            QStringLiteral("Пинг %1/%2").arg(idx).arg(tot),
                             rtt, 0.05 + 0.18 * (static_cast<double>(idx) / tot));
                 };
             }
@@ -1872,8 +1872,8 @@ QJsonObject benchmarkActiveConnection(const Target &target, const QString &direc
             if (onStage) {
                 tcb = [onStage](double mbps, double frac, bool warm) {
                     onStage(QStringLiteral("download"),
-                            QStringLiteral("Скачивание (%1 ×12): %2 Мбит/с")
-                                .arg(warm ? QStringLiteral("прогрев") : QStringLiteral("замер"), fmt1(mbps)),
+                            QStringLiteral("Скачивание (%1 ×12)")
+                                .arg(warm ? QStringLiteral("прогрев") : QStringLiteral("замер")),
                             mbps, 0.23 + 0.42 * frac);
                 };
             }
@@ -1914,8 +1914,8 @@ QJsonObject benchmarkActiveConnection(const Target &target, const QString &direc
             if (onStage) {
                 tcb = [onStage](double mbps, double frac, bool warm) {
                     onStage(QStringLiteral("upload"),
-                            QStringLiteral("Отдача (%1 ×10): %2 Мбит/с")
-                                .arg(warm ? QStringLiteral("прогрев") : QStringLiteral("замер"), fmt1(mbps)),
+                            QStringLiteral("Отдача (%1 ×10)")
+                                .arg(warm ? QStringLiteral("прогрев") : QStringLiteral("замер")),
                             mbps, 0.65 + 0.35 * frac);
                 };
             }

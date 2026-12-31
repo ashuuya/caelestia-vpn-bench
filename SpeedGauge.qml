@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Live benchmark visualisation: stage row, wavy progress, quality metrics,
-// concentric ping/jitter rings and one speed chart beside them.
+// Live benchmark visualisation: stage row, wavy progress with live speed,
+// ping/jitter quality rings with values, and one full-width speed chart.
 
 import QtQuick
 import QtQuick.Layouts
@@ -34,14 +34,6 @@ Item {
     property real _jitterTarget: 0
     property real _pingShown: 0
     property real _jitterShown: 0
-    property real _pingArc: 0
-    property real _jitterArc: 0
-    property int _pingCap: 5
-    property int _jitterCap: 2
-    property real _pingCapDisp: 5
-    property real _jitterCapDisp: 2
-    property real _pingLastChange: -9
-    property real _jitterLastChange: -9
     property real _ringLastT: 0
     property string _chartPhase: "download"
     property string _ringResetKey: ""
@@ -79,14 +71,9 @@ Item {
         return "";
     }
     readonly property string shownStage: root.stageText !== "" ? root.stageText : root.phaseLabel
-    readonly property string liveRawText: {
-        if (root.phase === "ping" && root.pingMs > 0)
-            return GaugeMath.formatNumber(root.pingMs, 1) + " " + I18n.t("мс");
-        if ((root.phase === "download" || root.phase === "upload") && root.hasSpeed)
-            return GaugeMath.formatNumber(root.speedMbps, 1) + " " + I18n.t("Мбит/с");
-        return "\u2026";
-    }
-    readonly property real ringSize: Tokens.font.title.large.pointSize * 7
+    readonly property string liveSpeedText: root.hasSpeed
+        ? GaugeMath.formatNumber(root.speedMbps, 1) + " " + I18n.t("Мбит/с")
+        : "\u2026"
 
     implicitHeight: layout.implicitHeight
 
@@ -99,14 +86,6 @@ Item {
         root._jitterTarget = 0;
         root._pingShown = 0;
         root._jitterShown = 0;
-        root._pingArc = 0;
-        root._jitterArc = 0;
-        root._pingCap = 5;
-        root._jitterCap = 2;
-        root._pingCapDisp = 5;
-        root._jitterCapDisp = 2;
-        root._pingLastChange = -9;
-        root._jitterLastChange = -9;
         root._ringLastT = 0;
     }
 
@@ -115,41 +94,23 @@ Item {
         let dt = root._ringLastT > 0 ? GaugeMath.clamp(now - root._ringLastT, 0, 0.1) : 0;
         root._ringLastT = now;
         let k = 1 - Math.exp(-2.2 * dt * 4);
-        let rk = 1 - Math.exp(-dt / 0.55);
-        let fk = 1 - Math.exp(-dt / 0.30);
 
         if (GaugeMath.valid(root.pingMs) && root.pingMs > 0) {
             root._pingSeen = true;
             root._basePing = isFinite(root._basePing) ? Math.min(root._basePing, root.pingMs) : root.pingMs;
             root._pingTarget = root.pingMs;
-            let ps = GaugeMath.pickStep(root.pingMs, root._pingCap, now,
-                                        root._pingLastChange, GaugeMath.PING_LADDER);
-            root._pingCap = ps.cap;
-            root._pingLastChange = ps.at;
         }
         if (GaugeMath.valid(root.jitterMs) && root.jitterMs > 0) {
             root._jitterSeen = true;
             root._baseJitter = isFinite(root._baseJitter)
                 ? Math.min(root._baseJitter, root.jitterMs) : root.jitterMs;
             root._jitterTarget = root.jitterMs;
-            let js = GaugeMath.pickStep(root.jitterMs, root._jitterCap, now,
-                                        root._jitterLastChange, GaugeMath.JITTER_LADDER);
-            root._jitterCap = js.cap;
-            root._jitterLastChange = js.at;
         }
 
-        if (root._pingSeen) {
+        if (root._pingSeen)
             root._pingShown += (root._pingTarget - root._pingShown) * k;
-            root._pingCapDisp += (root._pingCap - root._pingCapDisp) * fk;
-            let pf = GaugeMath.clamp(root._pingShown / Math.max(1, root._pingCapDisp), 0, 1);
-            root._pingArc += (pf - root._pingArc) * rk;
-        }
-        if (root._jitterSeen) {
+        if (root._jitterSeen)
             root._jitterShown += (root._jitterTarget - root._jitterShown) * k;
-            root._jitterCapDisp += (root._jitterCap - root._jitterCapDisp) * fk;
-            let jf = GaugeMath.clamp(root._jitterShown / Math.max(0.5, root._jitterCapDisp), 0, 1);
-            root._jitterArc += (jf - root._jitterArc) * rk;
-        }
     }
 
     onRingResetKeyChanged: root.resetRings()
@@ -188,7 +149,7 @@ Item {
             }
 
             Text {
-                text: root.liveRawText
+                text: root.liveSpeedText
                 color: Colours.colours.primary
                 font.family: Tokens.font.title.large.family
                 font.pointSize: Tokens.font.title.large.pointSize
@@ -203,7 +164,7 @@ Item {
 
             GaugeMetric {
                 Layout.fillWidth: true
-                label: I18n.t("Пинг, внешнее кольцо")
+                label: I18n.t("Пинг")
                 valueText: root._pingSeen
                     ? GaugeMath.formatNumber(root._pingShown, 1) : "\u2014"
                 unit: I18n.t("мс")
@@ -211,12 +172,11 @@ Item {
                 qualityText: root.pingQuality >= 0
                     ? I18n.t(root.qualityKeys[root.pingQuality]) : ""
                 accentColor: root.pingColor
-                ceilingText: I18n.tf("Шкала до %1 мс", root._pingCap)
             }
 
             GaugeMetric {
                 Layout.fillWidth: true
-                label: I18n.t("Джиттер, внутреннее кольцо")
+                label: I18n.t("Джиттер")
                 valueText: root._jitterSeen
                     ? GaugeMath.formatNumber(root._jitterShown, 2) : "\u2014"
                 unit: I18n.t("мс")
@@ -224,57 +184,29 @@ Item {
                 qualityText: root.jitterQuality >= 0
                     ? I18n.t(root.qualityKeys[root.jitterQuality]) : ""
                 accentColor: root.jitterColor
-                ceilingText: I18n.tf("Шкала до %1 мс", root._jitterCap)
             }
         }
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: Tokens.spacing.large
+            spacing: Tokens.spacing.small
 
-            Item {
-                Layout.preferredWidth: root.ringSize
-                Layout.preferredHeight: root.ringSize
-                Layout.alignment: Qt.AlignTop
-
-                GaugeRing {
-                    anchors.fill: parent
-                    fraction: root._pingArc
-                    radiusRatio: 0.418
-                    strokeRatio: 0.041
-                    color: root.pingColor
-                }
-
-                GaugeRing {
-                    anchors.fill: parent
-                    fraction: root._jitterArc
-                    radiusRatio: 0.309
-                    strokeRatio: 0.032
-                    color: root.jitterColor
-                }
+            GaugeChart {
+                id: chart
+                Layout.fillWidth: true
+                Layout.preferredHeight: implicitHeight
+                speedMbps: root.speedMbps
+                hasSpeed: root.hasSpeed
+                resetKey: root.chartResetKey
+                active: root.running && root.visible
+                frozen: root.phase === "connect" || !root.running
             }
 
-            ColumnLayout {
+            Text {
                 Layout.fillWidth: true
-                spacing: Tokens.spacing.small
-
-                GaugeChart {
-                    id: chart
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.max(implicitHeight, root.ringSize)
-                    speedMbps: root.speedMbps
-                    hasSpeed: root.hasSpeed
-                    resetKey: root.chartResetKey
-                    active: root.running && root.visible
-                    frozen: root.phase === "connect" || !root.running
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: I18n.tf("Шкала: 0 \u2014 %1 Мбит/с", chart.cap)
-                    color: Colours.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
-                }
+                text: I18n.tf("Шкала: 0 \u2014 %1 Мбит/с", chart.cap)
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.label.small
             }
         }
     }

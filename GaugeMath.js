@@ -5,8 +5,6 @@
 .pragma library
 
 var SPEED_LADDER = [100, 250, 500, 800, 1000, 1600, 2000, 2500];
-var PING_LADDER = [1, 2, 5, 10, 25, 50, 100, 200, 400];
-var JITTER_LADDER = [0.5, 1, 2, 5, 10, 25, 50, 100];
 var RISE_AT = 0.92;
 var MIN_STEP_INTERVAL = 0.30;
 
@@ -37,6 +35,12 @@ function thresholds(basePing, baseJitter) {
         ping: [clamp(bp * 1.15, 60, 120), clamp(bp * 1.5, 150, 250), 250],
         jitter: [clamp(bj * 2, 5, 10), clamp(bj * 3.5, 15, 30), 30]
     };
+}
+
+function qualityFraction(index) {
+    if (index < 0)
+        return 0;
+    return clamp(1 - index * 0.25, 0.25, 1);
 }
 
 function qualIndex(value, limits) {
