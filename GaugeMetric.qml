@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import M3Shapes
 import "GaugeMath.js" as GaugeMath
 
 ColumnLayout {
@@ -19,6 +20,12 @@ ColumnLayout {
     property color accentColor: Colours.colours.primary
 
     readonly property real ringSize: Tokens.font.title.large.pointSize * 5
+    readonly property int badgeShape: {
+        if (qualityIndex === 0) return MaterialShape.Cookie4Sided;
+        if (qualityIndex === 1) return MaterialShape.Cookie6Sided;
+        if (qualityIndex === 2) return MaterialShape.Cookie9Sided;
+        return MaterialShape.Cookie12Sided;
+    }
     spacing: Tokens.spacing.small
 
     Text {
@@ -44,9 +51,20 @@ ColumnLayout {
                 color: root.accentColor
             }
 
+            MaterialShape {
+                anchors.centerIn: parent
+                width: root.ringSize * 0.60
+                height: root.ringSize * 0.44
+                visible: root.qualityIndex >= 0 && root.qualityText !== ""
+                shape: root.badgeShape
+                color: Colours.alpha(root.accentColor, 0.20)
+                animationDuration: Tokens.anim.durations.expressiveDefaultSpatial
+                animationEasing: Tokens.anim.expressiveDefaultSpatial
+            }
+
             Text {
                 anchors.centerIn: parent
-                width: root.ringSize * 0.58
+                width: root.ringSize * 0.52
                 visible: root.qualityIndex >= 0 && root.qualityText !== ""
                 text: root.qualityText
                 color: root.accentColor

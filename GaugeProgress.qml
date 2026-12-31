@@ -76,15 +76,6 @@ Item {
             root.beginRun();
     }
 
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        height: root.barHeight
-        radius: Tokens.rounding.full
-        color: Colours.alpha(Colours.colours.onSurface, 0.10)
-    }
-
     WavyLine {
         id: wave
 
