@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Live benchmark visualisation: stage row, wavy progress, concentric
-// ping/jitter rings, quality metrics and one full-width speed chart.
+// Live benchmark visualisation: stage row, wavy progress, quality metrics,
+// concentric ping/jitter rings and one speed chart beside them.
 
 import QtQuick
 import QtQuick.Layouts
@@ -167,17 +167,24 @@ Item {
         anchors.top: parent.top
         spacing: Tokens.spacing.medium
 
+        Text {
+            Layout.fillWidth: true
+            text: "[" + root.targetIndex + "/" + root.targetTotal + "] "
+                  + root.targetName + " \u2014 " + root.shownStage
+            color: Colours.colours.onSurface
+            font: Tokens.font.title.small
+            wrapMode: Text.Wrap
+        }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: Tokens.spacing.medium
 
-            Text {
+            GaugeProgress {
                 Layout.fillWidth: true
-                text: "[" + root.targetIndex + "/" + root.targetTotal + "] "
-                      + root.targetName + " \u2014 " + root.shownStage
-                color: Colours.colours.onSurface
-                font: Tokens.font.title.small
-                elide: Text.ElideRight
+                Layout.alignment: Qt.AlignVCenter
+                progress: root.progress
+                active: root.running && root.phase !== "connect"
             }
 
             Text {
@@ -190,10 +197,35 @@ Item {
             }
         }
 
-        GaugeProgress {
+        RowLayout {
             Layout.fillWidth: true
-            progress: root.progress
-            active: root.running && root.phase !== "connect"
+            spacing: Tokens.spacing.large
+
+            GaugeMetric {
+                Layout.fillWidth: true
+                label: I18n.t("Пинг, внешнее кольцо")
+                valueText: root._pingSeen
+                    ? GaugeMath.formatNumber(root._pingShown, 1) : "\u2014"
+                unit: I18n.t("мс")
+                qualityIndex: root.pingQuality
+                qualityText: root.pingQuality >= 0
+                    ? I18n.t(root.qualityKeys[root.pingQuality]) : ""
+                accentColor: root.pingColor
+                ceilingText: I18n.tf("Шкала до %1 мс", root._pingCap)
+            }
+
+            GaugeMetric {
+                Layout.fillWidth: true
+                label: I18n.t("Джиттер, внутреннее кольцо")
+                valueText: root._jitterSeen
+                    ? GaugeMath.formatNumber(root._jitterShown, 2) : "\u2014"
+                unit: I18n.t("мс")
+                qualityIndex: root.jitterQuality
+                qualityText: root.jitterQuality >= 0
+                    ? I18n.t(root.qualityKeys[root.jitterQuality]) : ""
+                accentColor: root.jitterColor
+                ceilingText: I18n.tf("Шкала до %1 мс", root._jitterCap)
+            }
         }
 
         RowLayout {
@@ -203,6 +235,7 @@ Item {
             Item {
                 Layout.preferredWidth: root.ringSize
                 Layout.preferredHeight: root.ringSize
+                Layout.alignment: Qt.AlignTop
 
                 GaugeRing {
                     anchors.fill: parent
@@ -223,52 +256,26 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Tokens.spacing.medium
+                spacing: Tokens.spacing.small
 
-                GaugeMetric {
+                GaugeChart {
+                    id: chart
                     Layout.fillWidth: true
-                    label: I18n.t("Пинг, внешнее кольцо")
-                    valueText: root._pingSeen
-                        ? GaugeMath.formatNumber(root._pingShown, 1) : "\u2014"
-                    unit: I18n.t("мс")
-                    qualityIndex: root.pingQuality
-                    qualityText: root.pingQuality >= 0
-                        ? I18n.t(root.qualityKeys[root.pingQuality]) : ""
-                    accentColor: root.pingColor
-                    ceilingText: I18n.tf("Шкала до %1 мс", root._pingCap)
+                    Layout.preferredHeight: Math.max(implicitHeight, root.ringSize)
+                    speedMbps: root.speedMbps
+                    hasSpeed: root.hasSpeed
+                    resetKey: root.chartResetKey
+                    active: root.running && root.visible
+                    frozen: root.phase === "connect" || !root.running
                 }
 
-                GaugeMetric {
+                Text {
                     Layout.fillWidth: true
-                    label: I18n.t("Джиттер, внутреннее кольцо")
-                    valueText: root._jitterSeen
-                        ? GaugeMath.formatNumber(root._jitterShown, 2) : "\u2014"
-                    unit: I18n.t("мс")
-                    qualityIndex: root.jitterQuality
-                    qualityText: root.jitterQuality >= 0
-                        ? I18n.t(root.qualityKeys[root.jitterQuality]) : ""
-                    accentColor: root.jitterColor
-                    ceilingText: I18n.tf("Шкала до %1 мс", root._jitterCap)
+                    text: I18n.tf("Шкала: 0 \u2014 %1 Мбит/с", chart.cap)
+                    color: Colours.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
                 }
             }
-        }
-
-        GaugeChart {
-            id: chart
-            Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-            speedMbps: root.speedMbps
-            hasSpeed: root.hasSpeed
-            resetKey: root.chartResetKey
-            active: root.running && root.visible
-            frozen: root.phase === "connect" || !root.running
-        }
-
-        Text {
-            Layout.fillWidth: true
-            text: I18n.tf("Шкала: 0 \u2014 %1 Мбит/с", chart.cap)
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.label.small
         }
     }
 

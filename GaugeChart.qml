@@ -4,7 +4,9 @@
 // double EMA smoothing and an MD3 Expressive dot grid.
 
 import QtQuick
+import QtQuick.Shapes
 import Caelestia.Config
+import M3Shapes
 import "GaugeMath.js" as GaugeMath
 
 Item {
@@ -17,6 +19,9 @@ Item {
     property bool frozen: false
     property int cap: 100
     property bool hasData: false
+    property real headX: 0
+    property real headY: 0
+    property bool headVisible: false
 
     property var _hist: []
     property real _speedTarget: 0
@@ -28,16 +33,18 @@ Item {
     property real _headEndK: 0
 
     readonly property int pad: Tokens.spacing.large
-    readonly property int rightPad: Tokens.spacing.extraLarge
+    readonly property int rightPad: Tokens.spacing.large
     readonly property real lineWidth: Math.max(2, Tokens.spacing.extraSmall * 0.5)
-    readonly property real headRadius: Tokens.spacing.extraSmall * 0.75
+    readonly property real headSize: Math.max(Tokens.spacing.small, Tokens.spacing.extraSmall * 2)
     readonly property real haloRadius: Tokens.spacing.extraLarge + Tokens.spacing.small
+    readonly property color lineColor: Qt.lighter(Colours.colours.primary, 1.35)
 
     implicitHeight: Math.max(Tokens.spacing.extraLarge * 6, Tokens.font.title.large.pointSize * 9)
 
     function reset() {
         root.cap = 100;
         root.hasData = false;
+        root.headVisible = false;
         root._hist = [];
         root._speedTarget = 0;
         root._speedDisp = 0;
@@ -115,7 +122,7 @@ Item {
         ctx.clearRect(0, 0, w, h);
 
         let pad = root.pad;
-        let plotRight = Math.max(pad + 1, w - pad);
+        let plotRight = Math.max(pad + 1, w - root.rightPad);
         let baseY = h - pad;
         let topY = pad;
         let span = Math.max(1, baseY - topY);
@@ -177,8 +184,10 @@ Item {
             }
         }
 
-        if (!hasCurve)
+        if (!hasCurve) {
+            root.headVisible = false;
             return;
+        }
 
         // Area strictly under the curve.
         root.traceCurve(ctx, pts, true, baseY);
@@ -186,31 +195,18 @@ Item {
         ctx.fill();
 
         // Curve line lightened from the accent.
-        let lineColor = Qt.lighter(Colours.colours.primary, 1.35);
         root.traceCurve(ctx, pts, false, baseY);
-        ctx.strokeStyle = Colours.css(lineColor, 1);
+        ctx.strokeStyle = Colours.css(root.lineColor, 1);
         ctx.lineWidth = root.lineWidth;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         ctx.stroke();
 
-        // Live head and fading halo.
+        // Head position for the QML overlay (glow + MaterialShape dot).
         let headPt = pts[pts.length - 1];
-        let haloA = 0.30 * (1 - 0.75 * root._headEndK);
-        if (haloA > 0.005) {
-            let grad = ctx.createRadialGradient(headPt.x, headPt.y, 0,
-                                                headPt.x, headPt.y, root.haloRadius);
-            grad.addColorStop(0, Colours.css(Colours.colours.primary, haloA));
-            grad.addColorStop(1, Colours.css(Colours.colours.primary, 0));
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(headPt.x, headPt.y, root.haloRadius, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.fillStyle = Colours.css(lineColor, 1);
-        ctx.beginPath();
-        ctx.arc(headPt.x, headPt.y, root.headRadius, 0, Math.PI * 2);
-        ctx.fill();
+        root.headX = headPt.x;
+        root.headY = headPt.y;
+        root.headVisible = true;
     }
 
     onResetKeyChanged: root.reset()
@@ -222,6 +218,60 @@ Item {
         anchors.fill: parent
         renderTarget: Canvas.Image
         onPaint: root.paintChart(getContext("2d"), width, height)
+    }
+
+    Item {
+        id: head
+        width: root.haloRadius * 2
+        height: width
+        x: root.headX - width / 2
+        y: root.headY - width / 2
+        visible: root.headVisible
+
+        Shape {
+            id: glow
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            opacity: 1 - 0.75 * root._headEndK
+
+            ShapePath {
+                strokeWidth: 0
+                fillGradient: RadialGradient {
+                    centerX: glow.width / 2
+                    centerY: glow.height / 2
+                    centerRadius: glow.width / 2
+                    focalX: glow.width / 2
+                    focalY: glow.height / 2
+                    GradientStop {
+                        position: 0
+                        color: Colours.alpha(Colours.colours.primary, 0.30)
+                    }
+                    GradientStop {
+                        position: 1
+                        color: Colours.alpha(Colours.colours.primary, 0)
+                    }
+                }
+                PathAngleArc {
+                    centerX: glow.width / 2
+                    centerY: glow.height / 2
+                    radiusX: glow.width / 2
+                    radiusY: glow.height / 2
+                    startAngle: 0
+                    sweepAngle: 360
+                }
+            }
+        }
+
+        MaterialShape {
+            anchors.centerIn: parent
+            width: root.headSize
+            height: root.headSize
+            implicitSize: root.headSize
+            shape: root.frozen ? MaterialShape.Circle : MaterialShape.Sunny
+            color: root.lineColor
+            animationDuration: Tokens.anim.durations.expressiveDefaultEffects
+            animationEasing: Tokens.anim.expressiveDefaultEffects
+        }
     }
 
     Timer {
