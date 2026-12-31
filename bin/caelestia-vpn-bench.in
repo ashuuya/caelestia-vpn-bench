@@ -9,11 +9,6 @@ CAELESTIA_VPN_BENCH_DAEMON="$BIN_DIR/caelestia-vpn-bench-2d"
 PATH="$BIN_DIR:$PATH"
 export CAELESTIA_VPN_BENCH_DAEMON PATH
 
-if [ ! -f /usr/lib/qt6/qml/Caelestia/Images/qmldir ]; then
-    QML_IMPORT_PATH="$CONFIG/compat${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-    export QML_IMPORT_PATH
-fi
-
 if qs -p "$CONFIG" ipc call -- caelestia-vpn-bench-2 show >/dev/null 2>&1; then
     exit 0
 fi
