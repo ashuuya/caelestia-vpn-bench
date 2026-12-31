@@ -18,9 +18,12 @@ Item {
     property bool hasSpeed: false
     property bool fastMode: false
     property real _envelope: 0
-    property real speedAmount: GaugeMath.speedAmplitude(root.hasSpeed ? root.speedMbps : 0)
-    property real speedRate: GaugeMath.speedFrequency(root.hasSpeed ? root.speedMbps : 0)
+    property real _speedShown: 0
+    property real _lastSpeedT: 0
     property real shownWidth: width
+
+    readonly property real speedAmount: GaugeMath.speedAmplitude(root._speedShown)
+    readonly property real speedRate: GaugeMath.speedFrequency(root._speedShown)
 
     readonly property real barHeight: Math.max(2, Math.round(Tokens.spacing.small * 0.75))
     readonly property real clamped: Math.min(Math.max(isFinite(progress) ? progress : 0, 0), 1)
@@ -37,20 +40,6 @@ Item {
 
     implicitHeight: Math.ceil(root.waveExtent)
 
-    Behavior on speedAmount {
-        NumberAnimation {
-            duration: Tokens.anim.durations.extraLarge
-            easing: Tokens.anim.standard
-        }
-    }
-
-    Behavior on speedRate {
-        NumberAnimation {
-            duration: Tokens.anim.durations.extraLarge
-            easing: Tokens.anim.standard
-        }
-    }
-
     Behavior on shownWidth {
         NumberAnimation {
             duration: Tokens.anim.durations.expressiveDefaultEffects
@@ -63,6 +52,8 @@ Item {
         settleAnim.stop();
         root._settling = false;
         root._envelope = 0;
+        root._speedShown = 0;
+        root._lastSpeedT = 0;
         root._rate = 0;
         root._lastP = root.clamped;
         root._lastAt = Date.now();
@@ -70,6 +61,20 @@ Item {
             root._envelope = 1;
         else
             riseAnim.restart();
+    }
+
+    function tickSpeed() {
+        const now = Date.now() / 1000;
+        const dt = root._lastSpeedT > 0 ? GaugeMath.clamp(now - root._lastSpeedT, 0, 0.1) : 0;
+        root._lastSpeedT = now;
+        if (dt <= 0)
+            return;
+        const target = root.hasSpeed && GaugeMath.valid(root.speedMbps) && root.speedMbps > 0
+            ? root.speedMbps : 0;
+        const k = 1 - Math.exp(-dt / 0.55);
+        root._speedShown += (target - root._speedShown) * k;
+        if (Math.abs(target - root._speedShown) < 0.02)
+            root._speedShown = target;
     }
 
     function settle() {
@@ -165,6 +170,13 @@ Item {
         to: 0
         duration: root.morphDuration
         easing: Tokens.anim.standardAccel
+    }
+
+    Timer {
+        interval: 16
+        repeat: true
+        running: root.visible
+        onTriggered: root.tickSpeed()
     }
 
     Timer {

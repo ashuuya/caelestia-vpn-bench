@@ -45,7 +45,9 @@ function speedFactor(speedMbps) {
 
 function speedAmplitude(speedMbps) {
     const f = speedFactor(speedMbps);
-    return f < 0 ? 0 : 0.10 + 0.40 * f;
+    if (f < 0)
+        return 0;
+    return (0.10 + 0.40 * f) * clamp(speedMbps / 0.5, 0, 1);
 }
 
 function speedFrequency(speedMbps) {
