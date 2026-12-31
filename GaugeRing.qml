@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 300-degree MD3 Expressive ring meter drawn with native QtQuick.Shapes.
+// Full-circle ring meter drawn with native QtQuick.Shapes.
 
 import QtQuick
 import QtQuick.Shapes
@@ -19,7 +19,7 @@ Item {
     readonly property real side: Math.min(width, height)
     readonly property real ringRadius: side * root.radiusRatio
     readonly property real ringWidth: Math.max(1, side * root.strokeRatio)
-    readonly property real sweep: 300 * GaugeMath.clamp(root.fraction, 0, 1)
+    readonly property real sweep: 360 * GaugeMath.clamp(root.fraction, 0, 1)
     readonly property color glowColor: Colours.alpha(root.color, 0.18)
 
     Behavior on fraction {
@@ -48,7 +48,7 @@ Item {
                 radiusX: root.ringRadius
                 radiusY: root.ringRadius
                 startAngle: -90
-                sweepAngle: 300
+                sweepAngle: 360
             }
         }
 
