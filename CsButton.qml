@@ -5,7 +5,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
-import "extern/caelestia-palette"
+import Caelestia.Palette
 
 Rectangle {
     id: root

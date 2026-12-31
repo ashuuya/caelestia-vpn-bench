@@ -6,7 +6,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Caelestia.Config
-import "extern/caelestia-palette"
+import Caelestia.Palette
 
 MouseArea {
     id: root

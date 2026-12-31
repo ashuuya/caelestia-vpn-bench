@@ -5,7 +5,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "extern/caelestia-palette"
+import Caelestia.Palette
 
 ShellRoot {
     id: root

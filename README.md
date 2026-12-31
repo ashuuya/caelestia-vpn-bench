@@ -13,7 +13,7 @@
 - `SpeedGauge.qml`, `GaugeRing.qml`, `GaugeMetric.qml`, `GaugeProgress.qml`, `GaugeChart.qml`, `GaugeMath.js`, `Heatmap.qml`, `ResultsTable.qml`, `DayDetail.qml`, `KpiCard.qml`, `Card.qml`, `Rail.qml`, `Cs*.qml` — прибор (метрики ping/jitter в строке, кольца на `QtQuick.Shapes` рядом с графиком текущей фазы, голова на `MaterialShape` со свечением вне Canvas, волновая полоса с морфом linear↔wavy), хитмапы, таблицы и компоненты.
 - `backend/` — демон `caelestia-vpn-bench-2d`: обнаружение каналов, замеры, возврат сети, настройки, SQLite-статистика и экспорт.
 - `cli/main.cpp` — `caelestia-vpn-bench-2ctl`.
-- `bin/`, `data/`, `extern/caelestia-palette/` — враппер, desktop-файл, иконка, сабмодуль палитры.
+- `bin/`, `data/` — враппер, desktop-файл, иконка; палитра берётся из системного QML-модуля `Caelestia.Palette`.
 
 Требования и критерии приёмки — в `../docs/SPEC.md`; дизайн-специфика — в `../DESIGN.md`; read-only копия оригинала — в `../docs/reference/caelestia-vpn-bench/`.
 
@@ -26,7 +26,7 @@ cmake --build build
 cmake --install build
 ```
 
-`setup.sh` делает `git init` и подключает палитру сабмодулем `extern/caelestia-palette`. Установка кладёт QML в `~/.local/share/caelestia-vpn-bench-2`, бинарники `caelestia-vpn-bench-2d` и `caelestia-vpn-bench-2ctl` в `bin`, враппер `caelestia-vpn-bench-2`, `.desktop` `caelestia-vpn-bench-2.desktop` и иконку `caelestia-vpn-bench-2.svg`.
+`setup.sh` проверяет наличие системного модуля `Caelestia.Palette` (пакет `caelestia-palette>=1.0.1`). Установка кладёт QML в `~/.local/share/caelestia-vpn-bench-2`, бинарники `caelestia-vpn-bench-2d` и `caelestia-vpn-bench-2ctl` в `bin`, враппер `caelestia-vpn-bench-2`, `.desktop` `caelestia-vpn-bench-2.desktop` и иконку `caelestia-vpn-bench-2.svg`.
 
 ## CLI
 
@@ -45,14 +45,14 @@ caelestia-vpn-bench-2ctl version
 
 ## Палитра
 
-Сабмодуль отдаёт синглтон `CaelestiaPalette`; импорт обычный, без алиаса:
+Нужен системный пакет `caelestia-palette>=1.0.1` (он тянет `caelestia-shell>=2.7.0`); модуль ставится в `/usr/lib/qt6/qml/Caelestia/Palette`, приложение его не вендорит. Синглтон `CaelestiaPalette` импортируется по URI:
 
 ```qml
-import "extern/caelestia-palette"
+import Caelestia.Palette
 
 readonly property var palette: CaelestiaPalette
 ```
 
-Имя синглтона и версию сверять с `extern/caelestia-palette/qmldir`. При обновлении сабмодуля обновить список файлов палитры в `CMakeLists.txt`.
+Обновления `caelestia-palette` из pacman подхватываются после перезапуска приложения.
 
 Приложение не запускать без просьбы владельца.

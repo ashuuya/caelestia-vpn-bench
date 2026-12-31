@@ -4,7 +4,7 @@
 
 import QtQuick
 import Caelestia.Config
-import "extern/caelestia-palette"
+import Caelestia.Palette
 
 Text {
     id: root

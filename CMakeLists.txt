@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(caelestia-vpn-bench VERSION 0.5.0 LANGUAGES CXX)
+project(caelestia-vpn-bench VERSION 0.5.2 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 17)
@@ -31,12 +31,6 @@ file(GLOB APP_QML CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.qml")
 configure_file(Version.qml.in ${CMAKE_CURRENT_BINARY_DIR}/Version.qml @ONLY)
 install(FILES ${APP_QML} ${CMAKE_CURRENT_BINARY_DIR}/Version.qml README.md LICENSE qmldir i18n_ru_en.js GaugeMath.js
     DESTINATION share/caelestia-vpn-bench-2)
-
-install(FILES
-    extern/caelestia-palette/qmldir
-    extern/caelestia-palette/CaelestiaPalette.qml
-    extern/caelestia-palette/PaletteMath.qml
-    DESTINATION share/caelestia-vpn-bench-2/extern/caelestia-palette)
 
 configure_file(bin/caelestia-vpn-bench.in ${CMAKE_CURRENT_BINARY_DIR}/caelestia-vpn-bench-2 @ONLY)
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/caelestia-vpn-bench-2 DESTINATION ${CMAKE_INSTALL_BINDIR})
