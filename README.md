@@ -13,7 +13,7 @@
 - `SpeedGauge.qml`, `GaugeRing.qml`, `GaugeMetric.qml`, `GaugeProgress.qml`, `GaugeChart.qml`, `GaugeMath.js`, `Heatmap.qml`, `ResultsTable.qml`, `DayDetail.qml`, `KpiCard.qml`, `Card.qml`, `Rail.qml`, `Cs*.qml` — прибор (метрики ping/jitter в строке, кольца на `QtQuick.Shapes` рядом с графиком текущей фазы, голова на `MaterialShape` со свечением вне Canvas, волновая полоса с морфом linear↔wavy), хитмапы, таблицы и компоненты.
 - `backend/` — демон `caelestia-vpn-bench-2d`: обнаружение каналов, замеры, возврат сети, настройки, SQLite-статистика и экспорт.
 - `cli/main.cpp` — `caelestia-vpn-bench-2ctl`.
-- `bin/`, `data/`, `extern/caelestia-palette/` — враппер, desktop-файл, иконка, сабмодуль палитры.
+- `bin/`, `data/`, `extern/caelestia-palette/`, `compat/Caelestia/Images/` — враппер, desktop-файл, иконка, сабмодуль палитры и shim `ImageAnalyser` (враппер подключает его через `QML_IMPORT_PATH`, если в системе нет модуля `Caelestia.Images`).
 
 Требования и критерии приёмки — в `../docs/SPEC.md`; дизайн-специфика — в `../DESIGN.md`; read-only копия оригинала — в `../docs/reference/caelestia-vpn-bench/`.
 
