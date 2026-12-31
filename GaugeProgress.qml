@@ -20,6 +20,7 @@ Item {
     property real _envelope: 0
     property real speedAmount: GaugeMath.speedAmplitude(root.hasSpeed ? root.speedMbps : 0)
     property real speedRate: GaugeMath.speedFrequency(root.hasSpeed ? root.speedMbps : 0)
+    property real shownWidth: width
 
     readonly property real barHeight: Math.max(2, Math.round(Tokens.spacing.small * 0.75))
     readonly property real clamped: Math.min(Math.max(isFinite(progress) ? progress : 0, 0), 1)
@@ -47,6 +48,13 @@ Item {
         NumberAnimation {
             duration: Tokens.anim.durations.extraLarge
             easing: Tokens.anim.standard
+        }
+    }
+
+    Behavior on shownWidth {
+        NumberAnimation {
+            duration: Tokens.anim.durations.expressiveDefaultEffects
+            easing: Tokens.anim.expressiveDefaultEffects
         }
     }
 
@@ -120,16 +128,16 @@ Item {
 
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        width: root.width
+        width: root.shownWidth
         height: root.waveExtent
         lineWidth: root.barHeight
         amplitudeMultiplier: root.waveAmount
         frequency: root.speedRate
         startX: 0
-        fullLength: root.width
+        fullLength: root.shownWidth
         value: root.clamped
         color: Colours.colours.primary
-        opacity: root.width > 0 ? 1 : 0
+        opacity: root.shownWidth > 0 ? 1 : 0
         waveProgress: 0
 
         NumberAnimation on waveProgress {

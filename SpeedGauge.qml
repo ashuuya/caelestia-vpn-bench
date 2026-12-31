@@ -129,30 +129,21 @@ Item {
         anchors.top: parent.top
         spacing: Tokens.spacing.medium
 
-        Text {
-            Layout.fillWidth: true
-            text: "[" + root.targetIndex + "/" + root.targetTotal + "] "
-                  + root.targetName + " \u2014 " + root.shownStage
-            color: Colours.colours.onSurface
-            font: Tokens.font.title.small
-            wrapMode: Text.Wrap
-        }
-
         RowLayout {
             Layout.fillWidth: true
             spacing: Tokens.spacing.medium
 
-            GaugeProgress {
+            Text {
                 Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                progress: root.progress
-                active: root.running && root.phase !== "connect"
-                speedMbps: root.speedMbps
-                hasSpeed: root.hasSpeed
-                fastMode: root.fastMode
+                text: "[" + root.targetIndex + "/" + root.targetTotal + "] "
+                      + root.targetName + " \u2014 " + root.shownStage
+                color: Colours.colours.onSurface
+                font: Tokens.font.title.small
+                wrapMode: Text.Wrap
             }
 
             Text {
+                Layout.alignment: Qt.AlignTop
                 text: root.liveSpeedText
                 color: Colours.colours.primary
                 font.family: Tokens.font.title.large.family
@@ -160,6 +151,15 @@ Item {
                 font.weight: Tokens.font.title.large.weight
                 font.features: ({ "tnum": 1 })
             }
+        }
+
+        GaugeProgress {
+            Layout.fillWidth: true
+            progress: root.progress
+            active: root.running && root.phase !== "connect"
+            speedMbps: root.speedMbps
+            hasSpeed: root.hasSpeed
+            fastMode: root.fastMode
         }
 
         RowLayout {
