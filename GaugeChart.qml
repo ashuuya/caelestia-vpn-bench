@@ -220,6 +220,53 @@ Item {
         onPaint: root.paintChart(getContext("2d"), width, height)
     }
 
+    Shape {
+        id: tail
+        x: root.headX - width
+        y: root.headY - height / 2
+        width: Math.min(root.haloRadius * 2, root.headX)
+        height: Math.min(root.haloRadius * 2, root.pad * 2)
+        visible: root.headVisible && width > 1
+        opacity: 1 - 0.75 * root._headEndK
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: 0
+            startX: 0
+            startY: tail.height / 2
+            fillGradient: LinearGradient {
+                x1: 0
+                y1: 0
+                x2: tail.width
+                y2: 0
+                GradientStop {
+                    position: 0
+                    color: Colours.alpha(Colours.colours.primary, 0)
+                }
+                GradientStop {
+                    position: 0.55
+                    color: Colours.alpha(Colours.colours.primary, 0.10)
+                }
+                GradientStop {
+                    position: 1
+                    color: Colours.alpha(Colours.colours.primary, 0.30)
+                }
+            }
+            PathQuad {
+                x: tail.width
+                y: tail.height / 2
+                controlX: tail.width * 0.65
+                controlY: 0
+            }
+            PathQuad {
+                x: 0
+                y: tail.height / 2
+                controlX: tail.width * 0.65
+                controlY: tail.height
+            }
+        }
+    }
+
     Item {
         id: head
         width: root.haloRadius * 2
@@ -227,40 +274,6 @@ Item {
         x: root.headX - width / 2
         y: root.headY - width / 2
         visible: root.headVisible
-
-        Shape {
-            id: glow
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            opacity: 1 - 0.75 * root._headEndK
-
-            ShapePath {
-                strokeWidth: 0
-                fillGradient: RadialGradient {
-                    centerX: glow.width / 2
-                    centerY: glow.height / 2
-                    centerRadius: glow.width / 2
-                    focalX: glow.width / 2
-                    focalY: glow.height / 2
-                    GradientStop {
-                        position: 0
-                        color: Colours.alpha(Colours.colours.primary, 0.30)
-                    }
-                    GradientStop {
-                        position: 1
-                        color: Colours.alpha(Colours.colours.primary, 0)
-                    }
-                }
-                PathAngleArc {
-                    centerX: glow.width / 2
-                    centerY: glow.height / 2
-                    radiusX: glow.width / 2
-                    radiusY: glow.height / 2
-                    startAngle: 0
-                    sweepAngle: 360
-                }
-            }
-        }
 
         MaterialShape {
             anchors.centerIn: parent

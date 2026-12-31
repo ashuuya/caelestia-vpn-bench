@@ -31,7 +31,7 @@ Item {
     readonly property real waveExtent: root.barHeight * (1 + 2 * root.maxAmplitude)
     readonly property real waveAmount: (root.fastMode ? 1 : root._envelope) * root.speedAmount
     // Behavioural timing specified for the gauge, not a design token.
-    readonly property int morphDuration: 5000
+    readonly property int morphDuration: 300
 
     property real _rate: 0
     property real _lastP: 0
@@ -99,7 +99,7 @@ Item {
         if (!root.active || root._settling || root.fastMode)
             return;
         const eta = root._rate > 0 ? (1 - p) / root._rate : Infinity;
-        if (p >= 0.92 || (p > 0.5 && eta <= root.morphDuration / 1000))
+        if (p >= 0.99 || (p > 0.5 && eta <= root.morphDuration / 1000))
             root.settle();
     }
 
