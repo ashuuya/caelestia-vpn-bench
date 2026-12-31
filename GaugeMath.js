@@ -37,6 +37,12 @@ function thresholds(basePing, baseJitter) {
     };
 }
 
+function speedAmplitude(speedMbps) {
+    if (!valid(speedMbps) || speedMbps <= 0)
+        return 0;
+    return 0.10 + 0.40 * clamp(Math.log(1 + speedMbps) / Math.LN10 / 3, 0, 1);
+}
+
 function qualityFraction(index) {
     if (index < 0)
         return 0;

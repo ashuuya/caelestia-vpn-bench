@@ -1,22 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // MD3 Expressive progress line: one WavyLine draws both the straight fill and
-// the travelling wave; only its amplitude morphs.
+// the travelling wave. Wave height follows speed (log scale), while the
+// optional rise/settle envelope controls only the morph timing.
 
 import QtQuick
 import Caelestia.Config
 import Caelestia.Components
+import "GaugeMath.js" as GaugeMath
 
 Item {
     id: root
 
     property real progress: 0
     property bool active: false
-    property real waveAmount: 0
+    property real speedMbps: 0
+    property bool hasSpeed: false
+    property bool fastMode: false
+    property real _envelope: 0
+    property real speedAmount: GaugeMath.speedAmplitude(root.hasSpeed ? root.speedMbps : 0)
 
     readonly property real barHeight: Math.max(2, Math.round(Tokens.spacing.small * 0.75))
     readonly property real clamped: Math.min(Math.max(isFinite(progress) ? progress : 0, 0), 1)
-    readonly property real waveAmplitude: 0.5
+    readonly property real maxAmplitude: 0.5
+    readonly property real waveExtent: root.barHeight * (1 + 2 * root.maxAmplitude)
+    readonly property real waveAmount: (root.fastMode ? 1 : root._envelope) * root.speedAmount
     // Behavioural timing specified for the gauge, not a design token.
     readonly property int morphDuration: 5000
 
@@ -25,21 +33,31 @@ Item {
     property real _lastAt: 0
     property bool _settling: false
 
-    implicitHeight: Math.round(Tokens.spacing.large)
+    implicitHeight: Math.ceil(root.waveExtent)
+
+    Behavior on speedAmount {
+        NumberAnimation {
+            duration: Tokens.anim.durations.extraLarge
+            easing: Tokens.anim.standard
+        }
+    }
 
     function beginRun() {
         riseAnim.stop();
         settleAnim.stop();
         root._settling = false;
-        root.waveAmount = 0;
+        root._envelope = 0;
         root._rate = 0;
         root._lastP = root.clamped;
         root._lastAt = Date.now();
-        riseAnim.restart();
+        if (root.fastMode)
+            root._envelope = 1;
+        else
+            riseAnim.restart();
     }
 
     function settle() {
-        if (root._settling)
+        if (root.fastMode || root._settling)
             return;
         root._settling = true;
         riseAnim.stop();
@@ -57,7 +75,7 @@ Item {
             root._rate = root._rate > 0 ? root._rate * 0.6 + rate * 0.4 : rate;
         root._lastP = p;
         root._lastAt = now;
-        if (!root.active || root._settling)
+        if (!root.active || root._settling || root.fastMode)
             return;
         const eta = root._rate > 0 ? (1 - p) / root._rate : Infinity;
         if (p >= 0.92 || (p > 0.5 && eta <= root.morphDuration / 1000))
@@ -71,6 +89,19 @@ Item {
             root.settle();
     }
 
+    onFastModeChanged: {
+        riseAnim.stop();
+        settleAnim.stop();
+        root._settling = false;
+        if (root.fastMode) {
+            root._envelope = 1;
+        } else if (root.active) {
+            root.beginRun();
+        } else {
+            root._envelope = 0;
+        }
+    }
+
     Component.onCompleted: {
         if (root.active)
             root.beginRun();
@@ -82,7 +113,7 @@ Item {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         width: root.width
-        height: root.height
+        height: root.waveExtent
         lineWidth: root.barHeight
         amplitudeMultiplier: root.waveAmount
         frequency: 6
@@ -105,8 +136,8 @@ Item {
     NumberAnimation {
         id: riseAnim
         target: root
-        property: "waveAmount"
-        to: root.waveAmplitude
+        property: "_envelope"
+        to: 1
         duration: root.morphDuration
         easing: Tokens.anim.standardDecel
     }
@@ -114,7 +145,7 @@ Item {
     NumberAnimation {
         id: settleAnim
         target: root
-        property: "waveAmount"
+        property: "_envelope"
         to: 0
         duration: root.morphDuration
         easing: Tokens.anim.standardAccel
@@ -123,7 +154,7 @@ Item {
     Timer {
         interval: 250
         repeat: true
-        running: root.active
+        running: root.active && !root.fastMode
         onTriggered: root.checkEnd()
     }
 }

@@ -417,6 +417,7 @@ PageScroll {
                         Layout.fillWidth: true
                         Layout.preferredHeight: implicitHeight
                         running: App.running
+                        fastMode: App.settings.duration_mode === "fast"
                         phase: App.livePhase
                         stageText: App.progressText !== "" ? I18n.t(App.progressText) : ""
                         targetName: App.progressTarget !== ""

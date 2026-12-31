@@ -12,6 +12,7 @@ Item {
     id: root
 
     property bool running: false
+    property bool fastMode: false
     property string phase: ""
     property string stageText: ""
     property string targetId: ""
@@ -146,6 +147,9 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 progress: root.progress
                 active: root.running && root.phase !== "connect"
+                speedMbps: root.speedMbps
+                hasSpeed: root.hasSpeed
+                fastMode: root.fastMode
             }
 
             Text {

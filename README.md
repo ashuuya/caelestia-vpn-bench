@@ -10,7 +10,7 @@
 
 - `shell.qml`, `MainWindow.qml`, `PageBench.qml`, `PageStatistics.qml`, `PageSettings.qml` — окно Caelestia и страницы.
 - `App.qml`, `Backend.qml`, `I18n.qml`, `Colours.qml` — состояние, сокетный клиент, RU/EN, палитра.
-- `SpeedGauge.qml`, `GaugeRing.qml`, `GaugeMetric.qml`, `GaugeProgress.qml`, `GaugeChart.qml`, `GaugeMath.js`, `Heatmap.qml`, `ResultsTable.qml`, `DayDetail.qml`, `KpiCard.qml`, `Card.qml`, `Rail.qml`, `Cs*.qml` — прибор (метрики ping/jitter с кольцом качества вокруг оценки и числом справа, один полноширинный график текущей фазы с головой на `MaterialShape` и свечением вне Canvas, один `WavyLine` с плавным морфом linear↔wavy), хитмапы, таблицы и компоненты.
+- `SpeedGauge.qml`, `GaugeRing.qml`, `GaugeMetric.qml`, `GaugeProgress.qml`, `GaugeChart.qml`, `GaugeMath.js`, `Heatmap.qml`, `ResultsTable.qml`, `DayDetail.qml`, `KpiCard.qml`, `Card.qml`, `Rail.qml`, `Cs*.qml` — прибор (метрики ping/jitter с кольцом качества вокруг оценки и числом справа, один полноширинный график текущей фазы с головой на `MaterialShape` и свечением вне Canvas, один `WavyLine`: амплитуда волны растёт от скорости по логарифмической шкале, в стандартном режиме — с 5-секундным подъёмом и спадом, в быстром — только от скорости), хитмапы, таблицы и компоненты.
 - `backend/` — демон `caelestia-vpn-bench-2d`: обнаружение каналов, замеры, возврат сети, настройки, SQLite-статистика и экспорт.
 - `cli/main.cpp` — `caelestia-vpn-bench-2ctl`.
 - `bin/`, `data/` — враппер, desktop-файл, иконка; палитра берётся из системного QML-модуля `Caelestia.Palette`.
