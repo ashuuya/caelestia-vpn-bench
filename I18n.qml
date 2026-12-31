@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     property string language: "ru"
-    property string appVersion: "0.5.2"
+    property string appVersion: "0.5.3"
     readonly property bool english: root.language === "en"
 
     readonly property var en: ({
