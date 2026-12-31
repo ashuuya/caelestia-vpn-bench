@@ -37,10 +37,20 @@ function thresholds(basePing, baseJitter) {
     };
 }
 
-function speedAmplitude(speedMbps) {
+function speedFactor(speedMbps) {
     if (!valid(speedMbps) || speedMbps <= 0)
-        return 0;
-    return 0.10 + 0.40 * clamp(Math.log(1 + speedMbps) / Math.LN10 / (Math.log(701) / Math.LN10), 0, 1);
+        return -1;
+    return clamp(Math.log(1 + speedMbps) / Math.LN10 / (Math.log(701) / Math.LN10), 0, 1);
+}
+
+function speedAmplitude(speedMbps) {
+    const f = speedFactor(speedMbps);
+    return f < 0 ? 0 : 0.10 + 0.40 * f;
+}
+
+function speedFrequency(speedMbps) {
+    const f = speedFactor(speedMbps);
+    return f < 0 ? 6 : 6 + 6 * f;
 }
 
 function qualityFraction(index) {

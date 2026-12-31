@@ -19,6 +19,7 @@ Item {
     property bool fastMode: false
     property real _envelope: 0
     property real speedAmount: GaugeMath.speedAmplitude(root.hasSpeed ? root.speedMbps : 0)
+    property real speedRate: GaugeMath.speedFrequency(root.hasSpeed ? root.speedMbps : 0)
 
     readonly property real barHeight: Math.max(2, Math.round(Tokens.spacing.small * 0.75))
     readonly property real clamped: Math.min(Math.max(isFinite(progress) ? progress : 0, 0), 1)
@@ -36,6 +37,13 @@ Item {
     implicitHeight: Math.ceil(root.waveExtent)
 
     Behavior on speedAmount {
+        NumberAnimation {
+            duration: Tokens.anim.durations.extraLarge
+            easing: Tokens.anim.standard
+        }
+    }
+
+    Behavior on speedRate {
         NumberAnimation {
             duration: Tokens.anim.durations.extraLarge
             easing: Tokens.anim.standard
@@ -116,7 +124,7 @@ Item {
         height: root.waveExtent
         lineWidth: root.barHeight
         amplitudeMultiplier: root.waveAmount
-        frequency: 6
+        frequency: root.speedRate
         startX: 0
         fullLength: root.width
         value: root.clamped
