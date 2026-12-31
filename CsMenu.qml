@@ -149,7 +149,7 @@ MouseArea {
             blur: 6.6
             spread: -0.8
             offset: Qt.vector2d(0, 1.5)
-            color: Qt.alpha("black", 0.7)
+            color: Qt.alpha(Colours.light ? Colours.colours.onSurface : Colours.colours.surfaceContainerLowest, 0.7)
         }
 
         transform: Scale {
