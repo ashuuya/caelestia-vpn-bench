@@ -7,12 +7,14 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "GaugeMath.js" as GaugeMath
 
 Singleton {
     id: root
 
     property bool connected: Backend.connected
+    property bool bootSettingsLoaded: false
     property string version: Version.version
     property string daemonVersion: ""
     property bool _restartingDaemon: false
@@ -87,6 +89,15 @@ Singleton {
     property bool toastError: false
     property bool settingsBusy: false
 
+    readonly property string _configDir: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        if (xdg && xdg !== "")
+            return xdg + "/caelestia-vpn-bench-2";
+        const home = Quickshell.env("HOME");
+        return (home && home !== "" ? home : "") + "/.config/caelestia-vpn-bench-2";
+    }
+    readonly property string _settingsPath: root._configDir + "/settings.json"
+
     readonly property var scopeOptions: [
         { value: "vpn", text: I18n.t("Только VPN") },
         { value: "all", text: I18n.t("Всё, включая Direct") },
@@ -126,6 +137,13 @@ Singleton {
         toastTimer.restart();
     }
 
+    FileView {
+        id: bootSettingsFile
+        path: root._settingsPath
+        onLoaded: root.applyBootSettings(text())
+        onLoadFailed: root.bootSettingsLoaded = true
+    }
+
     Timer {
         id: toastTimer
         interval: 4500
@@ -160,6 +178,18 @@ Singleton {
     Component.onCompleted: {
         if (Backend.connected)
             root.loadStatus(true);
+    }
+
+    function applyBootSettings(raw) {
+        try {
+            const parsed = JSON.parse(String(raw ?? ""));
+            if (parsed && (parsed.lang === "en" || parsed.lang === "ru"))
+                I18n.setLanguage(parsed.lang);
+        } catch (e) {
+            // Missing or malformed settings fall back to the default language;
+            // the daemon response remains authoritative after startup.
+        }
+        root.bootSettingsLoaded = true;
     }
 
     function _targetName(id) {

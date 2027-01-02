@@ -25,15 +25,16 @@ ShellRoot {
     Loader {
         id: paletteErrorLoader
 
-        active: !root.palette.ready
+        active: root.palette.error !== "" && !root.palette.ready
         sourceComponent: paletteErrorComponent
     }
 
-    // The window is built only after the palette is readable, so no binding
-    // ever evaluates against an empty colour set.
+    // The window is built only after the palette and saved language are ready,
+    // so no binding ever evaluates against an empty colour set and no frame
+    // flashes in the default language before the saved one applies.
     Loader {
         id: windowLoader
-        active: root.palette.ready
+        active: root.palette.ready && App.bootSettingsLoaded
         sourceComponent: windowComponent
     }
 
